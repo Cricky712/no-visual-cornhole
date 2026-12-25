@@ -422,7 +422,7 @@ const SPLIT = () => sw > 700 ? 0.68 : 0.6;
 function resize() { const r = $('stage').getBoundingClientRect(); if (!r.width || (r.width === sw && r.height === sh)) return; sw = r.width; sh = r.height; R.setPixelRatio(Math.min(devicePixelRatio || 1, PR)); R.setSize(sw, sh, false); $('split').style.left = `calc(${SPLIT() * 100}% - 2px)`; }
 function view(c, x, w) {
   R.setViewport(x, 0, w, sh); R.setScissor(x, 0, w, sh); if (c === cam) { cam.aspect = w / sh; cam.updateProjectionMatrix(); }
-  const off = cull(c); off.forEach(a => a.visible = false); R.render(W.sc, c); off.forEach(a => a.visible = true);       // skip anyone this camera cannot see
+  actors.forEach(a => Art.face(a, c)); const off = cull(c); off.forEach(a => a.visible = false); R.render(W.sc, c); off.forEach(a => a.visible = true);       // skip anyone this camera cannot see
 }
 function step(dt) {
   S.t += dt; S.pt = (S.lastPhase === S.phase ? S.pt : 0) + dt; S.lastPhase = S.phase; if (S.cheer > 0) S.cheer -= dt;
@@ -521,6 +521,7 @@ function openHow() {
 /* ---------- characters ---------- */
 const thumbs = {};
 function thumb(c) {
+  if (Art.has(c)) return Art.icon(c);
   const key = c.id + (c.at || 0); if (thumbs[key]) return thumbs[key];
   const a = Character.build(c, { tex: 512 }), sc = new T.Scene(); sc.add(a, new T.HemisphereLight('#ffffff', '#6a6470', 1.5)); const l = new T.DirectionalLight('#fff', 2.4); l.position.set(-1.5, 2.5, -3); sc.add(l); sc.background = new T.Color(c.shirt).multiplyScalar(0.3); sc.environment = W.env; Character.pose(a, 'stand', 1); a.updateMatrixWorld(true);
   const pc = new T.PerspectiveCamera(27, 1, 0.1, 10), h = a.userData.J.head.getWorldPosition(V3()).y + 0.2; pc.position.set(-0.55, h + 0.06, -1.95); pc.lookAt(0, h - 0.01, -0.03); const rt = R.getPixelRatio(), sz = new T.Vector2(); R.getSize(sz); R.setScissorTest(false); R.setPixelRatio(1); R.setSize(224, 224, false); R.setViewport(0, 0, 224, 224); R.render(sc, pc);
@@ -578,14 +579,15 @@ function editUI() {
   };
   const tk = Object.keys(TABS), nextTab = S.first ? tk[tk.indexOf(S.tab) + 1] : '', backTab = S.first ? tk[tk.indexOf(S.tab) - 1] : '';
   const sc = S.tabDrawn === S.tab ? [...document.querySelectorAll('#fields .chips')].map(c => c.scrollLeft) : [], top = S.tabDrawn === S.tab && $('fields') ? $('fields').scrollTop : 0;
-  $('edit').innerHTML = `<div id="tabs">${Object.entries(TABS).map(([k, v]) => `<button data-t="${k}" aria-pressed="${S.tab === k}">${v}</button>`).join('')}</div><div id="fields">${S.tab === 'skill' ? `<p>${left} of 9 points left</p>` : ''}${FIELDS[S.tab].map(F).join('')}</div><div class="row"><button id="eX">${S.first ? backTab ? 'Back' : 'Skip' : 'Cancel'}</button>${mine(d.id) ? `<button id="eD">${starter(d.id) ? 'Reset' : 'Delete'}</button>` : ''}${S.isNew ? '<button id="eR">Surprise me</button>' : ''}<button id="eS" class="primary" style="flex:1">${nextTab ? 'Next: ' + TABS[nextTab] : S.first ? 'Finish' : S.isNew ? 'Save' : 'Save character'}</button></div>`; if ($('eR')) $('eR').onclick = surprise;
+  $('edit').innerHTML = `<div id="tabs">${Object.entries(TABS).map(([k, v]) => `<button data-t="${k}" aria-pressed="${S.tab === k}">${v}</button>`).join('')}</div><div id="fields">${d.art && ['look', 'face', 'fit'].includes(S.tab) ? '<p><small>This player is hand drawn. Changing the number or the look switches to the 3D version.</small></p>' : ''}${S.tab === 'skill' ? `<p>${left} of 9 points left</p>` : ''}${FIELDS[S.tab].map(F).join('')}</div><div class="row"><button id="eX">${S.first ? backTab ? 'Back' : 'Skip' : 'Cancel'}</button>${mine(d.id) ? `<button id="eD">${starter(d.id) ? 'Reset' : 'Delete'}</button>` : ''}${S.isNew ? '<button id="eR">Surprise me</button>' : ''}<button id="eS" class="primary" style="flex:1">${nextTab ? 'Next: ' + TABS[nextTab] : S.first ? 'Finish' : S.isNew ? 'Save' : 'Save character'}</button></div>`; if ($('eR')) $('eR').onclick = surprise;
   S.tabDrawn = S.tab; $('fields').scrollTop = top; document.querySelectorAll('#fields .chips').forEach((c, i) => { if (sc[i]) c.scrollLeft = sc[i]; else { const p = c.querySelector('[aria-pressed=true]'); if (p && S.tab !== 'skill') c.scrollLeft = p.offsetLeft - c.offsetLeft - 60; } });
   $('eX').onclick = () => { if (backTab) { S.tab = backTab; showBag(); editUI(); } else endEdit(false); }; $('eS').onclick = () => { if (nextTab) { S.tab = nextTab; showBag(); editUI(); } else endEdit(true); }; if ($('eD')) $('eD').onclick = e => { if (['Delete', 'Reset'].includes(e.target.textContent)) { e.target.textContent = 'Tap to confirm'; return; } const g = { id: d.id, gone: true, at: Date.now() }; save.chars[d.id] = g; if (!starter(d.id)) save.team = save.team.map(q => q.map(v => v === d.id ? (Character.PRESETS.find(z => !save.team.flat().includes(z.id)) || Character.PRESETS[0]).id : v)); syncTeams(); store(); pushChar(g); endEdit(false); };
   if ($('ph')) { $('ph').onclick = () => $('phf').click(); $('phf').onchange = e => e.target.files[0] && cropper(e.target.files[0]); if ($('phx')) $('phx').onclick = () => { d.face = null; reDraft(); editUI(); }; }
 }
+const redrawn = n => { if (S.draft.art && !['name', 'bag', 'bag2', 'pattern', 'emblem', 'move', 'touch', 'aim', 'luck', 'special'].includes(n)) S.draft.art = 0; };
 let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => S.phase === 'edit' && reDraft(), 60); };
-$('edit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { S.tab = b.dataset.t; showBag(); return editUI(); } if (!b.dataset.n) return; const v = b.dataset.v; S.draft[b.dataset.n] = v[0] === '#' ? v : +v; reDraft(); editUI(); });
-$('edit').addEventListener('input', e => { const n = e.target.dataset.n; if (!n) return; S.draft[n] = e.target.type === 'range' ? +e.target.value : e.target.value; soon(); });
+$('edit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { S.tab = b.dataset.t; showBag(); return editUI(); } if (!b.dataset.n) return; const v = b.dataset.v; S.draft[b.dataset.n] = v[0] === '#' ? v : +v; redrawn(b.dataset.n); reDraft(); editUI(); });
+$('edit').addEventListener('input', e => { const n = e.target.dataset.n; if (!n) return; S.draft[n] = e.target.type === 'range' ? +e.target.value : e.target.value; redrawn(n); soon(); });
 function endEdit(ok) {
   const first = S.first, room = S.room; S.first = S.room = false; if (first) met();
   if (ok) { const d = S.draft; d.name = d.name.trim() || 'Player'; d.at = Date.now(); save.chars[d.id] = d; if (S.isNew && !save.team.flat().includes(d.id) && !room) save.team[slot[0]][slot[1]] = d.id; /* a new player takes a sub's place first */ syncTeams(); store(); pushChar(d); }
@@ -681,7 +683,7 @@ document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake();
 async function boot(kept) {
   try { R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics. Try the page in Chrome or Safari.'; return; }
   PR = LV[save.gfx] || 2; R.setScissorTest(true); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping; cam = new T.PerspectiveCamera(46, 1, 0.05, 800); cam2 = new T.PerspectiveCamera(30, 1, 0.05, 800);
-  try { await Character.load(f => $('load').textContent = `Loading players ${Math.round(f * 100)}%`); } catch (e) { console.error(e); $('load').textContent = 'The player models did not load. Check your connection and reopen the game.'; return; }
+  try { const drawn = Art.load(); await Character.load(f => $('load').textContent = `Loading players ${Math.round(f * 100)}%`); await drawn; } catch (e) { console.error(e); $('load').textContent = 'The player models did not load. Check your connection and reopen the game.'; return; }
   $('load').textContent = 'Filling the stands…'; await new Promise(r => setTimeout(r, 30)); W = Arena.build(R); Arena.setLook(W, save.look); $('load').hidden = true; $('hBtns').hidden = false;
   if (kept && kept.mode) newMatch(kept.mode, kept); else goHome(); const fresh = !save.met && !(kept && kept.mode); if (!fresh) lateJoin();
   self.claude?.hot?.snapshot(() => !M || M.mode === 'net' || S.phase === 'home' ? {} : { mode: M.mode, fmt: M.fmt, mates: M.mates, round: M.round, first: M.first, pl: M.pl.map(p => ({ score: p.score, charge: p.charge })) });
