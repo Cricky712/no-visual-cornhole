@@ -54,7 +54,8 @@ async function connect() {
   } catch (e) { console.warn('cloud save unavailable', e); }
 }
 const starter = id => Character.PRESETS.some(p => p.id === id);
-const mine = id => save.chars[id] && !save.chars[id].gone ? save.chars[id] : null;
+const artAt = id => (Character.PRESETS.find(p => p.id === id) || {}).artAt || 0;      // when a player's drawings arrived: copies saved before that give way to the new art
+const mine = id => save.chars[id] && !save.chars[id].gone && (save.chars[id].at || 0) >= artAt(id) ? save.chars[id] : null;
 const roster = () => [...Character.PRESETS.map(p => mine(p.id) ? Object.assign({ special: p.special }, mine(p.id).pattern === undefined ? { bag: p.bag, bag2: p.bag2, pattern: p.pattern } : {}, mine(p.id)) : p), ...Object.values(save.chars).filter(c => !c.gone && !starter(c.id))];   // your edits replace the starter
 const guests = {};                                            // the characters of the people in an online match
 const charOf = id => guests[id] ? Object.assign({}, Character.DEFAULT, guests[id]) : Object.assign({}, Character.DEFAULT, roster().find(c => c.id === id) || Character.PRESETS[0]);
@@ -558,7 +559,7 @@ function surprise() {                                         // a random look; 
   const other = c => r(PAL.cloth.filter(q => far2(q, c) > 0.45)) || '#ffffff'; d.trim = other(d.shirt); d.bag2 = other(d.bag); SND.tap(); reDraft(); editUI();
 }
 function startEdit(c) {
-  const copy = !c; S.back = S.phase === 'home' || !M ? 'home' : S.phase; if (!M) newMatch('practice'); S.draft = Object.assign({}, Character.DEFAULT, c || {}); delete S.draft.preset; if (copy) { S.draft.id = 'c-' + Date.now().toString(36) + (Math.random() * 1e4 | 0); }
+  const copy = !c; S.back = S.phase === 'home' || !M ? 'home' : S.phase; if (!M) newMatch('practice'); S.draft = Object.assign({}, Character.DEFAULT, c || {}); delete S.draft.preset; delete S.draft.artAt; if (copy) { S.draft.id = 'c-' + Date.now().toString(36) + (Math.random() * 1e4 | 0); }
   S.isNew = copy; S.first = false; S.tab = 'look'; S.phase = 'edit'; S.spin = -0.3; closeSheet(); $('home').hidden = true; $('play').style.display = 'none'; $('edit').hidden = false; $('panel').classList.add('ed'); S.world.bags.length && S.meshes.forEach(m => m.visible = false); hud(); $('tip').hidden = true; W.aim.visible = W.arc.visible = false; guide(); reDraft(); editUI();
 }
 function reDraft() { actors.forEach(a => Character.dispose(a)); const a = Character.build(S.draft); const u = a.userData; u.right = Arena.heldBag(S.draft); u.right.rotation.z = Math.PI / 2; u.right.position.set(...HOLD); u.grip.R.add(u.right); u.stack = []; u.team = u.seat = 0; W.sc.add(a); a.position.set(BOX[0], 0, PZ); a.rotation.y = S.spin; Character.pose(a, 'hold', 1); actors = [a]; showBag(); }
