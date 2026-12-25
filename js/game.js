@@ -41,18 +41,53 @@ try { if (localStorage.getItem(KEY) !== null) save.met = true; const o = JSON.pa
 }
 let cloud = null; const LVDOC = 'x-levels';
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
-const pushChar = async c => { if (cloud) try { await cloud.doc(c.id).set(JSON.parse(JSON.stringify(c))); } catch (e) { console.warn('sync', e); } };
+const unsent = new Set();
+const pushChar = async c => { if (!cloud) return false; try { await cloud.doc(c.id).set(JSON.parse(JSON.stringify(c))); unsent.delete(c.id); if (acct.user && acct.state !== 'busy' && !unsent.size) acctState('on'); return true; } catch (e) { console.warn('sync', e); unsent.add(c.id); if (acct.user) acctState('err', saveErr(e)); return false; } };
+let prefT; const touchPref = () => { save.prefAt = Date.now(); store(); clearTimeout(prefT); prefT = setTimeout(pushLv, 1200); };       // outfits and seats follow the player too
+const okTeam = t => Array.isArray(t) && t.length === 2 && t.every(q => Array.isArray(q) && q.length === 2) && new Set(t.flat()).size === 4 && t.flat().every(id => starter(id) || save.chars[id] && !save.chars[id].gone);
+async function mergeFrom(snap, target) {                     // the newest copy of each character wins; for levels, the most XP wins
+  const seen = new Set(), docs = snap.docs.map(d => d.data()).filter(c => c && c.id); let changed = false, far = null;
+  docs.forEach(c => { if (c.id === LVDOC) { far = c; return; } seen.add(c.id); const m = save.chars[c.id]; if (!m || (c.at || 0) > (m.at || 0)) { save.chars[c.id] = JSON.parse(JSON.stringify(c)); changed = true; } });
+  if (far) {
+    const L = save.lv = Object.assign({}, save.lv); for (const [k, v] of Object.entries(far.lv || {})) { const q = L[k]; if (!q || (v.xp || 0) > (q.xp || 0) || v.xp === q.xp && (v.at || 0) > (q.at || 0)) { L[k] = JSON.parse(JSON.stringify(v)); changed = true; } }
+    save.wins = Math.max(save.wins, far.wins | 0); save.bestRun = Math.max(save.bestRun, far.bestRun | 0); const newer = (far.prefAt || 0) > (save.prefAt || 0); save.fits = newer ? Object.assign({}, save.fits, far.fits) : Object.assign({}, far.fits, save.fits); if (newer) { save.prefAt = far.prefAt; const tm = Array.isArray(far.team) ? [far.team.slice(0, 2), far.team.slice(2, 4)] : null; if (okTeam(tm)) save.team = tm; changed = true; }
+  }
+  cloud = target; unsent.clear(); let ok = true; if (!snap.metadata?.fromCache) { const up = Object.values(save.chars).filter(c => { const d = docs.find(q => q.id === c.id); return !d || (d.at || 0) < (c.at || 0); }); ok = (await Promise.all([...up.map(pushChar), Object.keys(save.lv || {}).length || save.prefAt || far ? pushLv() : true])).every(Boolean); }
+  store(); if (changed) { if (sheetName === 'chars') openChars(); if (S.phase === 'home') syncTeams(); else if (S.phase === 'aim') dress(); } return ok;
+}
 async function connect() {
   if (!self.claude?.use) return;
   try {
     const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return;
-    const col = db.collection('data/users/' + id), snap = await col.get(); cloud = { doc: k => db.doc('data/users/' + id + '/' + k) };
-    const seen = new Set(); let changed = false;
-    snap.docs.forEach(d => { const c = d.data(); if (!c || !c.id) return; if (c.id === LVDOC) { const L = save.lv = Object.assign({}, save.lv); for (const [k, v] of Object.entries(c.lv || {})) { const q = L[k]; if (!q || (v.xp || 0) > (q.xp || 0) || v.xp === q.xp && (v.at || 0) > (q.at || 0)) { L[k] = JSON.parse(JSON.stringify(v)); changed = true; } } return; } seen.add(c.id); const m = save.chars[c.id]; if (!m || (c.at || 0) > (m.at || 0)) { save.chars[c.id] = JSON.parse(JSON.stringify(c)); changed = true; } });
-    if (!snap.metadata?.fromCache) for (const c of Object.values(save.chars)) { const d = snap.docs.find(q => q.data()?.id === c.id); if (!d || (d.data().at || 0) < (c.at || 0)) pushChar(c); }
-    if (changed) { store(); if (sheetName === 'chars') openChars(); if (S.phase === 'aim') dress(); }
+    await mergeFrom(await db.collection('data/users/' + id).get(), { doc: k => db.doc('data/users/' + id + '/' + k) });
   } catch (e) { console.warn('cloud save unavailable', e); }
 }
+/* ---------- Google account on the website: progress is saved online under the player's own sign-in ---------- */
+const acct = { user: null, state: 'off', msg: '' };
+const inApp = () => /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
+const saveErr = e => /permission|unauthenticated/i.test(e && e.code) ? 'Online saving is not switched on yet. Your progress is safe on this device.' : 'Could not reach the online save. Your progress is safe on this device and will be sent next time.';
+const signErr = e => { const c = String(e && e.code); return /popup-closed|cancelled-popup|user-cancelled/.test(c) ? '' : /popup-blocked/.test(c) ? 'Your browser blocked the Google window. Allow pop-ups for this page and try again.' : /unauthorized-domain/.test(c) ? 'This web address is not on the approved list for Google sign-in yet.' : /operation-not-allowed|configuration-not-found/.test(c) ? 'Google sign-in is not switched on yet.' : /network/.test(c) ? 'No connection. Check your internet and try again.' : 'Google sign-in did not work. Try again.'; };
+function acctState(st, msg = '') { acct.state = st; acct.msg = msg; homeBtns(); if (sheetName === 'acct') openAcct(); }
+const wipe = () => Object.assign(save, { chars: {}, lv: {}, fits: {}, wins: 0, bestRun: 0, prefAt: 0, owner: '', line: '', team: [['p-dusty', 'p-blade'], ['p-cizzor', 'p-cricky']] });
+async function onAccount(u) {
+  acct.user = u; if (!u) { cloud = null; return acctState('off', acct.msg); }
+  cloud = null; if (save.owner && save.owner !== u.uid) wipe(); save.owner = u.uid; store(); acctState('busy');       // someone else's progress on a shared phone never mixes into this account
+  try { const c = Cloud.saves(u.uid), ok = await mergeFrom(await c.get(), c); if (acct.user !== u) return; if (ok) acctState('on'); else if (acct.state === 'busy') acctState('err', saveErr()); if (sheetName === 'welcome' && (ownChars().length || Object.keys(save.lv || {}).length)) { met(); closeSheet(); lateJoin(); } }
+  catch (e) { console.warn('online save', e); if (acct.user === u) acctState('err', saveErr(e)); }
+}
+function googleIn() { if (!self.Cloud) return; if (inApp()) return acctState('off', 'Google sign-in does not work inside this app. Open the page in Chrome, then sign in.'); acct.msg = ''; Cloud.signIn().catch(e => acctState('off', signErr(e))); }
+async function googleOut() {                                  // send everything up first, so nothing is lost when this device forgets it
+  const mineAll = Object.values(save.chars); acctState('busy'); const ok = cloud && (await Promise.all([...mineAll.map(pushChar), pushLv()])).every(Boolean); if (!ok) return acctState('err', 'Your latest progress could not be saved online, so you are still signed in. Check your connection and try again.');
+  try { await Cloud.signOut(); } catch (e) { return acctState('err', 'Could not sign out. Try again.'); } clearTimeout(prefT); cloud = null; wipe(); store(); if (S.phase === 'home') syncTeams(); acctState('off');
+}
+function openAcct() {
+  const u = acct.user, L = Object.entries(save.lv || {}).filter(([id]) => starter(id) || save.chars[id] && !save.chars[id].gone).map(([id]) => [plainOf(id).name, levelOf(id).l]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  sheet('acct', head(u ? 'Your account' : 'Save online') + (acct.msg ? `<p class="err" role="alert">${esc(acct.msg)}</p>` : '') + (u ? `<p><b>${esc(u.name || 'Signed in')}</b><br><small>${esc(u.email)}</small></p><p role="status">${acct.state === 'busy' ? 'Saving…' : acct.state === 'on' ? 'Everything is saved online. Sign in on another device to pick up where you left off.' : ''}</p>${L.length ? `<div class="opt">Top players${L.map(([n, l]) => `<div class="pl"><b>${esc(n)}</b><span>Level ${l}</span></div>`).join('')}</div>` : ''}<div class="list">${acct.state === 'err' ? '<button class="primary" id="acTry">Try again</button>' : ''}<button id="acOut" ${acct.state === 'busy' ? 'disabled' : ''}>Sign out</button></div><p><small>Signing out saves your progress online, then clears it from this device.</small></p>`
+    : `<p>Sign in with Google and your characters, levels, skill points and outfits load on any device. What you have on this device moves into your account.</p><div class="list"><button class="primary" id="acIn">Sign in with Google</button></div><p><small>The owner of this game can see your Google name and email address. You can also keep playing without signing in, and progress stays on this device.</small></p>`));
+  if ($('acIn')) $('acIn').onclick = googleIn; if ($('acTry')) $('acTry').onclick = () => onAccount(acct.user); if ($('acOut')) $('acOut').onclick = googleOut;
+}
+const bindCloud = () => Cloud.onUser(onAccount); if (self.Cloud) setTimeout(bindCloud); else addEventListener('nv-cloud', bindCloud, { once: true });
+addEventListener('online', () => { if (acct.user && acct.state === 'err') onAccount(acct.user); });
 const starter = id => Character.PRESETS.some(p => p.id === id);
 const artAt = id => (Character.PRESETS.find(p => p.id === id) || {}).artAt || 0;      // when a player's drawings arrived: copies saved before that give way to the new art
 const mine = id => save.chars[id] && !save.chars[id].gone && (save.chars[id].at || 0) >= artAt(id) ? save.chars[id] : null;
@@ -73,7 +108,7 @@ function levelOf(id) {                                        // level, progress
   const up = {}; let left = l - 1; SK.forEach(k => { up[k] = Math.max(0, Math.min(o.up[k], TOP - b[k], left)); left -= up[k]; }); return { l, x, need, up, left, max: l >= max };
 }
 const setLv = (id, o) => { save.lv = Object.assign({}, save.lv, { [id]: Object.assign({}, o, { at: Date.now() }) }); store(); };
-const pushLv = () => pushChar({ id: LVDOC, at: Date.now(), lv: save.lv || {} });
+const pushLv = () => pushChar({ id: LVDOC, at: Date.now(), lv: save.lv || {}, fits: save.fits || {}, team: save.team.flat(), wins: save.wins, bestRun: save.bestRun, prefAt: save.prefAt || 0 });
 function gain(id, n) {
   if (!id || M.mode === 'practice') return; const was = levelOf(id).l, o = lvOf(id); o.xp += n; setLv(id, o); M.gain[id] = (M.gain[id] || 0) + n; const now = levelOf(id).l; if (now > was) { M.ups[id] = (M.ups[id] || 0) + now - was; const m = M; setTimeout(() => { if (M === m && S.phase !== 'over') { SND.power(); call('Level ' + now + '!', plainOf(id).name + ' earned a skill point', 1700); } }, 1100); }
 }
@@ -571,7 +606,7 @@ let backTo = null;
 function sheet(name, html) { sheetName = name; $('sheet').style.background = ''; $('sheetIn').style.marginTop = ''; $('sheetIn').innerHTML = html; $('sheet').hidden = false; $('sheet').scrollTop = 0; const x = $('x'); if (x) x.onclick = closeSheet; }
 function closeSheet() { $('sheet').hidden = true; sheetName = ''; }
 const head = t => `<header><h2>${t}</h2><button id="x">Done</button></header>`;
-function goHome() { Net.leave(); closeSheet(); S.cheer = 0; newMatch('practice'); S.phase = 'home'; $('home').hidden = false; homeBtns(); hud(); guide(); }
+function goHome() { if (M && M.gain && Object.keys(M.gain).length && !M.paid) pushLv(); Net.leave(); closeSheet(); S.cheer = 0; newMatch('practice'); S.phase = 'home'; $('home').hidden = false; homeBtns(); hud(); guide(); }
 function openModes() {
   const seg = (k, o) => `<div class="seg" data-s="${k}">${o.map(([v, l]) => `<button data-v="${v}" aria-pressed="${save[k] === v}">${l}</button>`).join('')}</div>`;
   sheet('modes', head('Set up a match') + `<div class="opt">Players${seg('fmt', [[1, '1 v 1'], [2, '2 v 2']])}<small>${save.fmt === 1 ? 'Both throw from the same end.' : 'Each team has one player at each board. Ends trade every round.'}</small></div>
@@ -624,7 +659,7 @@ const fitRow = c => `<div class="opt" id="fitBox">Outfit<div id="fits">${Charact
 function fitBind(id, after) {                                 // pictures on the outfit buttons, and what a tap does
   const box = $('fits'); fitPics(box, charOf(id));
   const on = box.querySelector('[aria-pressed=true]'); box.scrollLeft = S.fitX != null && S.fitFor === id ? S.fitX : on ? on.offsetLeft - box.offsetLeft - 90 : 0;
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.fitX = box.scrollLeft; S.fitFor = id; save.fits = Object.assign({}, save.fits, { [id]: +b.dataset.f }); store(); SND.tap(); after(); };
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.fitX = box.scrollLeft; S.fitFor = id; save.fits = Object.assign({}, save.fits, { [id]: +b.dataset.f }); touchPref(); SND.tap(); after(); };
 }
 function stageOff() { if (!stg) return; if (stg.a) { Character.dispose(stg.a); stg.disc.geometry.dispose(); stg.ring.geometry.dispose(); stg.disc.material.dispose(); stg.ring.material.dispose(); stg.bg.dispose(); } stg = null; Art.trim(inUse()); }
 function stageMake(q) {
@@ -654,7 +689,7 @@ function openChars() {
 }
 const keepScroll = f => { const y = $('sheet').scrollTop; f(); $('sheet').scrollTop = y; };
 function seatChar(id) {                                     // put a player in the chosen seat; if they already sit elsewhere, swap
-  const [t, i] = slot, old = save.team[t][i]; save.team.forEach(q => q.forEach((v, k) => { if (v === id) q[k] = old; })); save.team[t][i] = id; store(); syncTeams();
+  const [t, i] = slot, old = save.team[t][i]; save.team.forEach(q => q.forEach((v, k) => { if (v === id) q[k] = old; })); save.team[t][i] = id; touchPref(); syncTeams();
 }
 function syncTeams() { if (!M || M.mode === 'net') return; M.pl.forEach((p, t) => p.ids = save.team[t].slice(0, M.fmt).map(x => charOf(x).id)); if (S.phase === 'edit' || S.phase === 'bump' || S.phase === 'taunt') return; dress(); recolor(); hud(); }
 function recolor() { S.world.bags.forEach((b, i) => { const m = Arena.bagMesh(kit(b.owner, 0), b.stickDown, b.power); m.visible = S.meshes[i].visible; W.sc.remove(S.meshes[i]); W.sc.add(m); S.meshes[i] = m; Arena.drape(m, b.p); }); }
@@ -664,10 +699,10 @@ const FIELDS = { look: [['text', 'name', 'Name', 16], ['text', 'number', 'Number
 const FACES = [2, 1, 3, 9, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 /* ---------- first visit: make your own player ---------- */
 const ownChars = () => Object.values(save.chars).filter(c => !c.gone && !starter(c.id));
-function homeBtns() { $('hNet').hidden = !Net.available; }
+function homeBtns() { $('hNet').hidden = !Net.available; const b = $('hAcct'), u = acct.user; b.hidden = !self.Cloud; b.classList.toggle('bad', acct.state === 'err'); b.querySelector('span').textContent = !u ? 'Sign in' : acct.state === 'busy' ? 'Saving…' : acct.state === 'err' ? 'Not saved online' : (u.name.split(' ')[0] || 'Account') + ', saved'; }
 function welcome() {
-  sheet('welcome', `<h2>Create your player</h2><p>Make your own cornhole player: add your name and number, pick a face, change the skin and hair colors, and choose your jersey, outfit and bags. Then place your skill points and pick one specialty shot.</p><div class="list"><button class="primary" id="wMake">Create my player</button><button id="wPick">Use a ready-made player</button></div><p><small>You can change your player any time under Characters.</small></p>`); $('sheetIn').style.marginTop = '14vh';
-  $('wMake').onclick = () => { wake(); firstEdit(); }; $('wPick').onclick = () => { wake(); met(); if (!lateJoin()) openChars(); };
+  sheet('welcome', `<h2>Create your player</h2><p>Make your own cornhole player: add your name and number, pick a face, change the skin and hair colors, and choose your jersey, outfit and bags. Then place your skill points and pick one specialty shot.</p><div class="list"><button class="primary" id="wMake">Create my player</button><button id="wPick">Use a ready-made player</button>${self.Cloud ? '<button id="wIn">I already have an account</button>' : ''}</div><p><small>You can change your player any time under Characters.</small></p>`); $('sheetIn').style.marginTop = '14vh';
+  $('wMake').onclick = () => { wake(); firstEdit(); }; $('wPick').onclick = () => { wake(); met(); if (!lateJoin()) openChars(); }; if ($('wIn')) $('wIn').onclick = () => { met(); openAcct(); };
 }
 const met = () => { save.met = true; store(); }, lateJoin = () => { const j = Net.available && /join=/.test(location.hash); if (j) openOnline(); return j; };
 function firstEdit() { slot = [0, 0]; startEdit(null); S.first = true; S.draft.name = ''; Object.assign(S.draft, { shirt: '#ffffff', trim: '#1459d9', pants: '#1459d9', shoes: '#1459d9', bag: '#1459d9', bag2: '#ffffff' }); reDraft(); editUI(); }
@@ -721,7 +756,7 @@ $('edit').addEventListener('click', e => { const b = e.target.closest('button');
 $('edit').addEventListener('input', e => { const n = e.target.dataset.n; if (!n) return; S.draft[n] = e.target.type === 'range' ? +e.target.value : e.target.value; redrawn(n); if (n !== 'name' && n !== 'number') soon(); });
 function endEdit(ok) {
   const first = S.first, room = S.room; S.first = S.room = false; if (first) met();
-  if (ok) { const d = S.draft; save.fits = Object.assign({}, save.fits, { [d.id]: d.fit }); d.fit = 0; d.name = d.name.trim() || 'Player'; d.at = Date.now(); save.chars[d.id] = d; if (S.isNew && !save.team.flat().includes(d.id) && !room) save.team[slot[0]][slot[1]] = d.id; /* a new player takes a sub's place first */ syncTeams(); store(); pushChar(d); }
+  if (ok) { const d = S.draft; save.fits = Object.assign({}, save.fits, { [d.id]: d.fit }); d.fit = 0; d.name = d.name.trim() || 'Player'; d.at = Date.now(); save.chars[d.id] = d; if (S.isNew && !save.team.flat().includes(d.id) && !room) save.team[slot[0]][slot[1]] = d.id; /* a new player takes a sub's place first */ syncTeams(); touchPref(); pushChar(d); }
   $('edit').hidden = true; $('play').style.display = 'contents'; $('panel').classList.remove('ed'); if (S.show) { W.sc.remove(S.show); S.show = null; } S.phase = S.back === 'home' ? 'home' : isCpu(M.cur) ? 'cpu' : 'aim'; dress(); recolor(); S.world.bags.forEach((b, i) => S.meshes[i].visible = !b.gone && !b.sunk); if (S.back === 'home') $('home').hidden = false; hud(); guide(); homeBtns();
   if (room && lobby) { if (ok) pickNet(lobby.slot || 0, S.draft.id); else drawLobby(); } else if (first) { lateJoin(); } else openChars();
 }
@@ -814,7 +849,7 @@ function drawLobby() {
 }
 /* ---------- start ---------- */
 $('bMode').onclick = () => S.phase !== 'edit' && (M.mode === 'net' ? openMenu() : openModes()); $('bMenu').onclick = () => S.phase !== 'edit' && openMenu(); $('bChars').onclick = () => { if (M.mode === 'net') return call('Match on', 'Change players after it ends', 1200); if (S.phase === 'aim' || S.phase === 'cpu') openChars(); };
-document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake(); save.fmt = +b.dataset.fmt; store(); openModes(); }); $('hPrac').onclick = () => { wake(); newMatch('practice'); }; $('hChars').onclick = openChars; $('hMake').onclick = () => { wake(); firstEdit(); }; $('hHow').onclick = openHow; $('hNet').hidden = !Net.available; $('hNet').onclick = () => { wake(); openOnline(); };
+document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake(); save.fmt = +b.dataset.fmt; store(); openModes(); }); $('hPrac').onclick = () => { wake(); newMatch('practice'); }; $('hChars').onclick = openChars; $('hMake').onclick = () => { wake(); firstEdit(); }; $('hHow').onclick = openHow; $('hAcct').onclick = () => { acct.state !== 'err' && (acct.msg = ''); openAcct(); }; $('hNet').hidden = !Net.available; $('hNet').onclick = () => { wake(); openOnline(); };
 async function boot(kept) {
   try { R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics. Try the page in Chrome or Safari.'; return; }
   PR = LV[save.gfx] || 2; R.setScissorTest(true); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping; cam = new T.PerspectiveCamera(46, 1, 0.05, 800); cam2 = new T.PerspectiveCamera(30, 1, 0.05, 800);
@@ -822,7 +857,7 @@ async function boot(kept) {
   $('load').textContent = 'Filling the stands…'; await new Promise(r => setTimeout(r, 30)); W = Arena.build(R); Arena.setLook(W, save.look); $('load').hidden = true; $('hBtns').hidden = false;
   if (kept && kept.mode) newMatch(kept.mode, kept); else goHome(); const fresh = !save.met && !(kept && kept.mode); if (!fresh) lateJoin();
   self.claude?.hot?.snapshot(() => !M || M.mode === 'net' || S.phase === 'home' ? {} : { mode: M.mode, fmt: M.fmt, mates: M.mates, round: M.round, first: M.first, pl: M.pl.map(p => ({ score: p.score, charge: p.charge })) });
-  self.__game = { zone: () => zone(), hud: () => hud(), stage: d => { resize(); stageDraw(d); }, runMeter, comboW: () => comboW(), S, cam, step, draw, newMatch, get M() { return M; }, go, startEdit, startBump, startTaunt, startSad, get R() { return R; }, get actors() { return actors; }, mk: (o, w) => { const s = shotSpec(o), b = s.bag(); Phys.launch(b, { from: from(), vel: s.vel, spin: s.spin, bank: s.bank, nose: s.nose }); w.bags.push(b); return b; }, roll: aim => { const o = { aim, loft: 40, curve: 0, stick: true, type: 'roll' }, j = startSim(o, Phys.world()); let v = null, P = [], x0 = 0, s0 = 0; for (let i = 0; i < 1700; i++) { Phys.step(j.w); const [x, q] = Phys.toBoard(...j.b.c); if (j.b.landed && !v) { v = Math.atan2(j.b.vc[0], -j.b.vc[2]); x0 = x; s0 = q; } if (v !== null && q > 0.7 && !P.length) P.push('at s.7 off line cm ' + ((x - x0 - Math.tan(v) * (q - s0)) * 100).toFixed(1)); if (i > 500 && Phys.settled(j.w)) break; } const [x, q] = Phys.toBoard(...j.b.c); return P + ' end ' + (j.b.inHole ? 'IN' : 's' + q.toFixed(2) + ' x' + x.toFixed(2) + ' off line cm ' + ((x - x0 - Math.tan(v) * (q - s0)) * 100).toFixed(1)); }, pickType, lock, powErr, aimCache, sim: simulate, track: o => { const j = startSim(o, Phys.world()); let v = 0; for (let i = 0; i < 1700; i++) { Phys.step(j.w); const [x, q] = Phys.toBoard(...j.b.c); if (!v && j.b.landed && B.holeS - q < 0.12) v = j.b.sp; if (i > 500 && Phys.settled(j.w)) break; } return [j.b.inHole, v, Phys.toBoard(...j.b.c)[1]]; }, TYPES, W, save, POW, openChars, openOnline, get lobby() { return lobby; } }; requestAnimationFrame(frame); const up = connect(); if (fresh) Promise.race([up, new Promise(r => setTimeout(r, 2500))]).then(() => { homeBtns(); if (S.phase !== 'home' || !$('sheet').hidden) return; if (ownChars().length) { met(); lateJoin(); } else welcome(); }); up.then(() => { homeBtns(); if (sheetName === 'welcome' && ownChars().length) { closeSheet(); met(); lateJoin(); } });
+  self.__game = { zone: () => zone(), hud: () => hud(), stage: d => { resize(); stageDraw(d); }, runMeter, comboW: () => comboW(), S, cam, step, draw, newMatch, acct, get M() { return M; }, go, startEdit, startBump, startTaunt, startSad, get R() { return R; }, get actors() { return actors; }, mk: (o, w) => { const s = shotSpec(o), b = s.bag(); Phys.launch(b, { from: from(), vel: s.vel, spin: s.spin, bank: s.bank, nose: s.nose }); w.bags.push(b); return b; }, roll: aim => { const o = { aim, loft: 40, curve: 0, stick: true, type: 'roll' }, j = startSim(o, Phys.world()); let v = null, P = [], x0 = 0, s0 = 0; for (let i = 0; i < 1700; i++) { Phys.step(j.w); const [x, q] = Phys.toBoard(...j.b.c); if (j.b.landed && !v) { v = Math.atan2(j.b.vc[0], -j.b.vc[2]); x0 = x; s0 = q; } if (v !== null && q > 0.7 && !P.length) P.push('at s.7 off line cm ' + ((x - x0 - Math.tan(v) * (q - s0)) * 100).toFixed(1)); if (i > 500 && Phys.settled(j.w)) break; } const [x, q] = Phys.toBoard(...j.b.c); return P + ' end ' + (j.b.inHole ? 'IN' : 's' + q.toFixed(2) + ' x' + x.toFixed(2) + ' off line cm ' + ((x - x0 - Math.tan(v) * (q - s0)) * 100).toFixed(1)); }, pickType, lock, powErr, aimCache, sim: simulate, track: o => { const j = startSim(o, Phys.world()); let v = 0; for (let i = 0; i < 1700; i++) { Phys.step(j.w); const [x, q] = Phys.toBoard(...j.b.c); if (!v && j.b.landed && B.holeS - q < 0.12) v = j.b.sp; if (i > 500 && Phys.settled(j.w)) break; } return [j.b.inHole, v, Phys.toBoard(...j.b.c)[1]]; }, TYPES, W, save, POW, openChars, openOnline, get lobby() { return lobby; } }; requestAnimationFrame(frame); const up = connect(); if (fresh) Promise.race([up, new Promise(r => setTimeout(r, 2500))]).then(() => { homeBtns(); if (S.phase !== 'home' || !$('sheet').hidden) return; if (ownChars().length) { met(); lateJoin(); } else welcome(); }); up.then(() => { homeBtns(); if (sheetName === 'welcome' && ownChars().length) { closeSheet(); met(); lateJoin(); } });
 }
 const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('italic 900 40px "Barlow Condensed"'), document.fonts.load('800 40px Barlow')]).catch(() => 0), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
 fonts.then(() => self.claude?.hot?.ready ? claude.hot.ready(boot) : boot(self.claude?.hot?.data));
