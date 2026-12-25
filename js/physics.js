@@ -156,7 +156,7 @@ const Phys = (() => {
     let slip = false; if (mg && !mo.shoved && !mo.inHole) { const [mx, ms] = toBoard(...mg.c), [ox, os] = toBoard(...mo.c); slip = mo.brush || !(Math.abs(ox) < 0.1 && Math.abs(ox - mx) < 0.075 && os > ms); if (slip) mo.brush = true; }
     const plow = !slip && pw && pw.sp > 0.12 && (po.shoved || pw.sp > 0.4);
     const rl = a.roll && !a.inHole ? a : b.roll && !b.inHole ? b : null;          // a rolling bag climbs over the one in its way instead of shoving it
-    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1) / (plow && pw === a || slip && mo === a ? 14 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1) / (plow && pw === b || slip && mo === b ? 14 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
+    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1) / (plow && pw === a ? 40 : slip && mo === a ? 14 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1) / (plow && pw === b ? 40 : slip && mo === b ? 14 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
     const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? 0.2 : plow || slip ? 0 : 1); let touched = false;
     for (let i = 0; i < NP * 3; i += 3) {
       const x = p[i], y = p[i + 1], z = p[i + 2];
