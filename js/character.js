@@ -17,12 +17,12 @@ const Character = (() => {
     mood: ['Happy', 'Focused', 'Cocky', 'Calm', 'Grin'],
     emblem: ['Sun', 'Star', 'Bolt', 'Anchor', 'Stripes'],
     pattern: ['Solid', 'Foil', 'Split', 'Honeycomb', 'Camo', 'Splatter', 'Herringbone', 'Flames', 'Holiday knit', 'Galaxy', 'Carbon', 'Lightning'],
-    special: ['None', 'Slide', 'Airmail', 'Roll bag', 'Block', 'Bar of soap', 'Cut shot', 'Airmail and Roll bag'],
+    special: ['None', 'Slide', 'Airmail', 'Roll bag', 'Block', 'Bar of soap', 'Cut shot', 'Airmail and Roll bag'], fit: ['Team jersey', ...Art.FITS.map(f => f.n)],
     move: ['Boot scoot', 'Flex', 'Robot', 'Raise the roof', 'Air guitar']
   };
   const HAIRS = [[null, 'short04', 'short02', 'short01', 'long01', 'ponytail01', 'afro01', 'short03'], [null, 'short04', 'short02', 'bob02', 'long01', 'ponytail01', 'afro01', 'bob01']];
   const DEFAULT = { name: 'New player', number: '7', sex: 0, faceType: 0, eyes: 0, skin: '#c98d63', hairColor: '#3a2417', hair: 2, beard: 0, hat: 0, glasses: 0, mood: 0,
-    shirt: '#d8352a', trim: '#ffffff', hatColor: '#1d2733', pants: '#23324a', legs: 0, shoes: '#e9e6df', build: 1, height: 1, bag: '#d8352a', bag2: '#ffffff', pattern: 0, emblem: 0, move: 0, touch: 3, aim: 3, luck: 3, special: 0, art: 0, face: null };
+    shirt: '#d8352a', trim: '#ffffff', hatColor: '#1d2733', pants: '#23324a', legs: 0, shoes: '#e9e6df', build: 1, height: 1, bag: '#d8352a', bag2: '#ffffff', pattern: 0, emblem: 0, move: 0, touch: 3, aim: 3, luck: 3, special: 0, art: 0, fit: 0, face: null };
   const PRESETS = [
     { id: 'p-dusty', art: 7, artAt: 1798186786010, name: 'Dotion', number: '69', skin: '#d3935f', faceType: 0, eyes: 0, mood: 0, hair: 2, hairColor: '#26252b', beard: 2, glasses: 3, hat: 1, hatColor: '#4a4d54', shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', legs: 1, build: 1.04, height: 1.03, bag: '#3f6db5', bag2: '#6db8ff', pattern: 7, emblem: 1, move: 0 },
     { id: 'p-hoshi', art: 2, artAt: 1798186786010, special: 3, name: 'Hoshi', number: '67', skin: '#d3935f', faceType: 5, hair: 10, hairColor: '#26252b', beard: 5, mood: 3, eyes: 0, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 1.02, height: 1.02, bag: '#3f6db5', bag2: '#d94fc0', pattern: 9, emblem: 1, move: 3, touch: 3, aim: 4, luck: 2 },
@@ -30,7 +30,7 @@ const Character = (() => {
     { id: 'p-blade', art: 8, artAt: 1798185456077, name: 'Blade', number: '16', skin: '#b87a4e', faceType: 0, hair: 10, hairColor: '#26252b', mood: 0, eyes: 0, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 1.02, height: 1.06, bag: '#3f6db5', bag2: '#4cc3e8', pattern: 1, emblem: 4, move: 1, touch: 2, aim: 5, luck: 2 },
     { id: 'p-cizzor', art: 5, artAt: 1798184271226, special: 7, name: 'Airmail Cizzor', number: '42', skin: '#d3935f', faceType: 0, hair: 10, hairColor: '#26252b', hat: 2, hatColor: '#2f8fd0', mood: 0, eyes: 0, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 0.92, height: 1.05, bag: '#3f6db5', bag2: '#e9edf5', pattern: 11, emblem: 2, move: 3, touch: 4, aim: 4, luck: 1 },
     { id: 'p-steve', special: 6, art: 6, artAt: 1798184271248, name: 'Steve', number: '42', skin: '#e2a884', faceType: 0, hair: 4, hairColor: '#4a2f22', beard: 2, hat: 2, hatColor: '#2f8fd0', mood: 0, eyes: 0, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 1.02, height: 1.03, bag: '#3f6db5', bag2: '#ffb347', pattern: 7, emblem: 2, move: 1, touch: 3, aim: 3, luck: 3 },
-    { id: 'p-cricky', art: 1, artAt: 1798186786010, special: 2, name: 'Cricky', number: '17', skin: '#e2a675', faceType: 0, eyes: 0, hair: 11, hairColor: '#2e2828', beard: 6, glasses: 3, mood: 4, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 1.05, height: 0.99, bag: '#34548c', bag2: '#ff9a3c', pattern: 4, emblem: 3, move: 2, touch: 2, aim: 2, luck: 5 },
+    { id: 'p-cricky', art: 1, artAt: 1798186786010, special: 2, name: 'Cricky', number: '17', skin: '#e2a675', faceType: 0, eyes: 0, hair: 11, hairColor: '#2e2828', beard: 6, glasses: 3, mood: 4, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 1.05, height: 0.99, bag: '#34548c', bag2: '#ff9a3c', pattern: 4, emblem: 3, move: 2, touch: 2, aim: 4, luck: 3 },
     { id: 'p-chloe', art: 9, artAt: 1798188180979, special: 1, sex: 1, name: 'Chloe', number: '14', skin: '#f6c9a8', faceType: 2, hair: 9, hairColor: '#6b4527', glasses: 1, mood: 0, eyes: 0, shirt: '#2f6fc4', trim: '#ffffff', pants: '#1f5397', shoes: '#2f6fc4', build: 0.95, height: 0.97, bag: '#3f6db5', bag2: '#8fc4ff', pattern: 1, emblem: 2, move: 1, touch: 4, aim: 2, luck: 3 },
     { id: 'p-mei', art: 3, artAt: 1798182393871, special: 6, sex: 1, name: 'Leelo', number: '07', skin: '#f8d3b6', faceType: 2, hair: 9, hairColor: '#29272e', hatColor: '#3a86dc', mood: 0, eyes: 0, shirt: '#3a86d0', trim: '#ffffff', pants: '#2a62ac', legs: 2, shoes: '#3f86d6', build: 0.94, height: 0.96, bag: '#5b8fd6', bag2: '#ffffff', pattern: 2, emblem: 1, move: 3, touch: 2, aim: 5, luck: 2 }
   ].map(p => Object.assign({}, DEFAULT, p, { preset: true }));
@@ -91,10 +91,11 @@ const Character = (() => {
   function shirtTex(cfg, sx, S = 1024) {                     // pro-style jersey: black body, colored shoulders and plate
     const lum = h => { const c = rgb(h); return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; }, light = lum(cfg.shirt) > 200, col = light ? (lum(cfg.trim) > 190 ? '#1459d9' : cfg.trim) : lum(cfg.shirt) < 42 ? (lum(cfg.trim) > 60 ? cfg.trim : '#8d939c') : cfg.shirt, on = lum(col) > 165 ? '#101b38' : '#ffffff', base = light ? '#ffffff' : col, side = light ? col : '#' + shade(col, 0.8).getHexString(), ink = light ? (lum(col) > 150 ? '#1c3a8c' : col) : lum(base) > 165 ? '#101b38' : '#ffffff', line = '#ffffff';
     return canvas(S, S, g => {
-      const u = S / 400, f = 'px Barlow, "Arial Black", sans-serif'; g.fillStyle = base; g.fillRect(0, 0, S, S);
+      const u = S / 400, f = 'px Barlow, "Arial Black", sans-serif'; g.fillStyle = cfg.fit ? cfg.shirt : base; g.fillRect(0, 0, S, S);
       const panel = (x, y, rot, w, h, back) => {                // drawn as if upright, w x h, origin at the collar
         g.save(); g.translate(x * u, y * u); g.rotate(rot); g.scale(u, u); g.beginPath(); g.rect(-w / 2, -4, w, h + 8); g.clip();
         for (const s of [-1, 1]) { g.fillStyle = side; g.beginPath(); [[s * w * 0.56, -6], [s * w * 0.2, -6], [s * w * 0.3, 22], [s * w * 0.56, 58]].forEach(p => g.lineTo(...p)); g.fill(); g.strokeStyle = line; g.lineWidth = 3.4; g.beginPath(); g.moveTo(s * w * 0.2, -6); g.lineTo(s * w * 0.3, 22); g.lineTo(s * w * 0.56, 58); g.stroke(); g.fillStyle = side; g.beginPath(); [[s * w * 0.56, h * 0.7], [s * w * 0.4, h], [s * w * 0.56, h + 8]].forEach(p => g.lineTo(...p)); g.fill(); }
+        if (cfg.fit) { g.drawImage(Art.swatch(cfg.fit, back), -w / 2, -4, w, h + 8); g.restore(); return; }
         g.textAlign = 'center'; g.textBaseline = 'middle';
         if (back) {
           let z = 30; const nm = (cfg.name || '').toUpperCase().slice(0, 16); g.font = '800 ' + z + f; while (g.measureText(nm).width > w * 0.6 && z > 9) { z -= 1; g.font = '800 ' + z + f; } g.fillStyle = ink; g.fillText(nm, 0, 41);
