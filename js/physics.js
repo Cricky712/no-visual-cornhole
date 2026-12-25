@@ -93,7 +93,7 @@ const Phys = (() => {
 
   function collideStatic(w, b) {
     const p = b.p, q = b.q, W2 = B.W / 2, face = (b.up > 0) === b.stickDown;
-    const mu = b.collect ? 0.12 : (b.mu || (face ? MU.stick : MU.slick)) * (w.t < b.tow && b.mu < 2 ? DRAG_MU : 1);
+    const mu = b.collect ? 0.12 : b.ahead && !b.inHole && b === w.bags[w.bags.length - 1] ? Math.max(b.mu || 0, w.t - b.leanT < 0.05 && !b.ahead.inHole ? LEAN : SPENT) : (b.mu || (face ? MU.stick : MU.slick)) * (w.t < b.tow && b.mu < 2 ? DRAG_MU : 1);
     for (let k = 0; k < NP * 3; k += 3) {
       if (p[k + 1] < R) {
         if (!b.ground && !b.inHole) { b.ground = true; w.events.push({ type: 'ground', bag: b, v: b.sp }); }
@@ -189,7 +189,7 @@ const Phys = (() => {
     if (touched && pin && rl.roll && !rl.hopped && !rl.perch) { const f = rl.vc[1] * B.sin - rl.vc[2] * B.cos; if (f < (rl.soft ? 5.6 : rl.tidy ? 0.25 : 1.7) && toBoard(...ro.c)[2] > -0.02 && ro.landed && !ro.ground) { rl.perch = ro; rl.perchT = w.t; rl.stiff = 0; } }   // not enough on it to get over: it rolls up and stays on top
     if (touched && rl && !rl.perch && !rl.sat) { if (!rl.hopped && rl.sp > 0.5) { rl.hopped = w.t; { const s0 = toBoard(...rl.c)[1], f = Math.max(0.8, rl.vc[1] * B.sin - rl.vc[2] * B.cos); rl.hop = Math.max(0.75, Math.min(rl.roll, HOPK * G * Math.max(0, B.holeS - s0) / f / 2)); } { const s0 = toBoard(...rl.c)[1], f = Math.max(0.8, rl.vc[1] * B.sin - rl.vc[2] * B.cos), g = Math.min(1, Math.max(0, B.holeS - s0) / AIR / f); rl.carry = [rl.vc[0] * g, f * g]; } } }
     if (touched && rl && rl.hopped && !rl.sat) { rl.over2 = w.t; }
-    if (touched && plow) { po.pace = pw.sp; po.paceT = w.t; po.lead = pw; }
+    if (touched && plow) { po.pace = pw.sp; po.paceT = w.t; po.lead = pw; if (plain(pw)) { pw.leanT = w.t; pw.ahead = po; } }
     if (touched && plow && !po.shoved && po !== w.bags[w.bags.length - 1]) {   // one bag rides along; each one after that is a lot more to push
       const m = w.bags[w.bags.length - 1]; po.shoved = true; po.plow = 2; po.mu = Math.min(po.mu || 0.42, 0.42);   /* once it is moving, a parked bag loses its grip */ po.asleep = false; po.still = 0; m.n = (m.n || 0) + 1;
       if (m.n > 1 && !m.greased) for (const q of w.bags) if (!q.inHole && (q === m || q.shoved && q !== po)) { for (let i = 0; i < NP * 3; i++) q.v[i] *= TWO; for (let i = 0; i < NP * 3; i++) q.q[i] = q.p[i] - (q.p[i] - q.q[i]) * TWO; measure(q); }
@@ -212,6 +212,8 @@ const Phys = (() => {
     }
   }
 
+  // A plain slide that pushes a bag spends itself doing it: the bag ahead takes the ride and the thrown one stops close behind it.
+  const LEAN = 0.45, SPENT = 1.15, plain = q => q.plow === 1 && !q.power && !q.greased;
   function step(w) {
     w.t += H;
     const live = w.bags;
@@ -239,9 +241,10 @@ const Phys = (() => {
         const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds); if (l < DRAG_R && l > 0.004 && h > -0.03 && h < 0.12) { ax += dx / l * DRAG_PULL; ay += ds / l * DRAG_PULL * B.sin; az -= ds / l * DRAG_PULL * B.cos; }
       }
       if (b.power === 'push' && !b.collect && b.landed && !b.inHole) { const [x, s, h] = toBoard(...b.c); if (h < 0.1 && s > B.holeS - 0.42 && Math.abs(x) < 0.17) b.collect = w.t; }   // never sails past the hole
-      if ((b.shoved || b.plow === 1 && b.n) && !b.keep && !b.collect && !b.inHole && !flying && b.sp > 0.22) {   // a push that is still moving when it reaches the hole falls in: the rim gives way and the bags line up with it
-        const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds) || 1e-6, mv = w.bags[w.bags.length - 1].n || 1;
-        if (h > -0.03 && h < 0.09 && l < 0.26 && Math.abs(x) < 0.17 && b.sp < 2.3) { const sp = Math.min(1.35, 0.4 + 4.4 * l), k = mv > 1 ? 7 : 12, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (dx / l * sp - b.vc[0]) * k, fs = (ds / l * sp - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
+      const easy = w.bags[w.bags.length - 1], hard = plain(easy);
+      if ((b.shoved || b.plow === 1 && b.n && !hard) && !b.keep && !b.collect && !b.inHole && !flying && b.sp > 0.22) {   // a push that is still moving when it reaches the hole falls in: the rim gives way and the bags line up with it
+        const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds) || 1e-6, mv = easy.n || 1;
+        if (h > -0.03 && h < 0.09 && l < (hard ? 0.2 : 0.26) && Math.abs(x) < (hard ? 0.11 : 0.17) && b.sp < 2.3) { const sp = Math.min(1.35, 0.4 + 4.4 * l), k = mv > 1 ? 7 : 12, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (dx / l * sp - b.vc[0]) * k, fs = (ds / l * sp - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
       }
       if (b.tidy && b.landed && !b.inHole && !b.collect && !b.ground) {   // a perfect roll arrives with just enough left to reach the hole; it is never steered left or right
         const [x, s, h] = toBoard(...b.c), d = B.holeS - s, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, m = d > 0 ? Math.sqrt(1.4 + 11 * d) : 0.35; if (h < 0.09 && vs > m) { const f = (vs - m) * 26; ay -= f * B.sin; az += f * B.cos; if (d < 0) ax -= b.vc[0] * 10; }

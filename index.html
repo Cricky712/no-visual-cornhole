@@ -89,7 +89,7 @@ h2{font:400 31px/1.05 var(--show)}
 .pow{flex:1 0 62px;height:58px;padding:5px 2px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;line-height:1;background:var(--deep)}
 .pow[aria-pressed=true]{background:var(--sun);color:var(--ink)}
 #types span{display:grid;text-align:left;line-height:1.05}#types small{font-size:11.5px;font-weight:700;opacity:.75;margin-top:2px}#types button:disabled{opacity:.45}
-.cap{margin:0 0 -4px;font-size:14px;font-weight:700;line-height:1.1;color:#ffe04a}.cap b,#chTxt b{font:400 17px/1 var(--show);color:#fff;margin-right:5px}#bTaunt span{display:grid;line-height:1.05}#bTaunt small{font-size:11.5px;opacity:.8}
+.cap{margin:0 0 -4px;font-size:14px;font-weight:700;line-height:1.1;color:#ffe04a}.cap b,#chTxt b{font:400 17px/1 var(--show);color:#fff;margin-right:5px}#bTaunt span,#bEars span{display:grid;line-height:1.05}#bTaunt small,#bEars small{font-size:11.5px;opacity:.8}
 #charge>div{position:relative}#charge>div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(25% - 1px),#fff9 0 calc(25% + 1px),#0000 0 calc(50% - 1px),#fff9 0 calc(50% + 1px),#0000 0 calc(75% - 1px),#fff9 0 calc(75% + 1px),#0000 0)}
 #score u{text-decoration:none;font-size:12px;margin-right:5px;color:#a9cdff}#score u.on{color:#ffe04a}#score .nv{color:#ff9f86}#score .nv svg{display:inline-block;width:12px;height:12px;margin-right:3px;vertical-align:-1px;fill:#7fd4ff;stroke:none;animation:glow .4s infinite alternate}
 #types button{flex:1 0 auto;position:relative;justify-content:center;gap:5px;padding:6px 7px;font-size:14px}#types{gap:5px}#types .st{position:absolute;top:2px;right:2px;width:11px;height:11px}#types svg:first-child{width:20px;height:20px}
@@ -102,9 +102,9 @@ h2{font:400 31px/1.05 var(--show)}
 input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
 #bThrow{flex:1;background:linear-gradient(#3a8bff,#0f46ad);min-height:68px;font:400 31px/1 var(--show);text-transform:uppercase;touch-action:none;box-shadow:inset 0 -5px 0 #0003}#bThrow small{display:block;text-transform:none;font:700 14px/1.2 Barlow,sans-serif;margin-top:4px}
 #bThrow:active{transform:translateY(2px)}
-#bRack,#bBump,#bTaunt,#bSad{width:62px;flex:none;padding:4px;font-size:13px;display:grid;place-items:center;align-content:center;gap:4px}
+#bRack,#bBump,#bTaunt,#bEars,#bSad{width:62px;flex:none;padding:4px;font-size:13px;display:grid;place-items:center;align-content:center;gap:4px}
 #play .row{gap:7px}img.art{background:radial-gradient(#3fb4e6,#0f4f8f)!important;object-fit:cover}.card img.art,.picks img.art{transform:scale(1.12);clip-path:inset(5.4%)}.card .pick,.picks button{overflow:hidden}
-#bBump.hot,#bTaunt.hot{background:var(--sun);color:var(--ink)}
+#bBump.hot,#bTaunt.hot,#bEars.hot{background:var(--sun);color:var(--ink)}
 @media(max-height:700px){#panel{gap:6px;padding-block:7px 9px}#hint{display:none}#bThrow{min-height:54px}.pow{height:50px}}
 @media(min-width:860px){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px}#bar{grid-column:1/-1}#panel{align-content:center}#panel.ed{align-content:start}}
 </style>
@@ -126,7 +126,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
         <label class="sl" for="cutD">Distance<input id="cutD" type="range" min="0" max="10" step="1"><output id="oCutD"></output></label>
       </div>
     </div>
-    <div class="row"><button id="bThrow">Throw<small id="tSub">Hold or tap</small></button><button id="bRack"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg>Clear</button><button id="bTaunt" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01"/></svg><span>Taunt<small id="tCost">50%</small></span></button><button id="bSad" hidden aria-label="React upset"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 16.500c1-1.800 2.500-2.500 4-2.500s3 .7 4 2.500M7.500 8l2.500 1.500M16.500 8L14 9.500"/></svg>Upset</button><button id="bBump" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 9h6l3-2v10l-3-2H2M22 9h-6l-3-2v10l3-2h6M12 2v2M8 3l1 1.5M16 3l-1 1.5"/></svg>Fist bump</button></div>
+    <div class="row"><button id="bThrow">Throw<small id="tSub">Hold or tap</small></button><button id="bRack"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg>Clear</button><button id="bTaunt" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01"/></svg><span>Taunt<small id="tCost">50%</small></span></button><button id="bEars" class="hot" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.500A1.500 1.500 0 0 1 4 18.500zM20 14h-3v6h1.500a1.500 1.500 0 0 0 1.500-1.500z"/></svg><span>Block<small>20%</small></span></button><button id="bSad" hidden aria-label="React upset"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 16.500c1-1.800 2.500-2.500 4-2.500s3 .7 4 2.500M7.500 8l2.500 1.500M16.500 8L14 9.500"/></svg>Upset</button><button id="bBump" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 9h6l3-2v10l-3-2H2M22 9h-6l-3-2v10l3-2h6M12 2v2M8 3l1 1.5M16 3l-1 1.5"/></svg>Fist bump</button></div>
   </div>
   <div id="edit" hidden></div>
 </section>
@@ -192,14 +192,14 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="lib/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="js/toon.js?v=28509597"></script>
-<script src="js/physics.js?v=70acf1a5"></script>
+<script src="js/physics.js?v=d0270e87"></script>
 <script src="js/chibi.js?v=5ddafe72"></script>
 <script src="js/sprites.js?v=02b85f15"></script>
 <script src="js/character.js?v=db516201"></script>
 <script src="js/scene.js?v=08f00a2b"></script>
 <script src="js/sound.js?v=545eec7a"></script>
 <script src="js/music.js?v=6a3da8a6"></script>
-<script src="js/online.js?v=1b8d8d0a"></script>
-<script src="js/game.js?v=a38e0cbf"></script>
+<script src="js/online.js?v=ce41762e"></script>
+<script src="js/game.js?v=17542da5"></script>
 </body>
 </html>
