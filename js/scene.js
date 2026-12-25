@@ -24,7 +24,7 @@ const Arena = (() => {
       const cx = w / 2, cy = h * (1 - B.holeS / B.L), u = w / B.W, ink = '#23262f'; g.strokeStyle = ink; g.lineWidth = 15; g.beginPath(); g.roundRect ? g.roundRect(30, 30, w - 60, h - 60, 40) : g.rect(30, 30, w - 60, h - 60); g.stroke();
       g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, B.holeR * u * 1.42, 0, 7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 76 + F; g.fillText('NO VISUAL', cx, cy - B.holeR * u * 1.42 - 52);
       for (const s of [-1, 1]) { g.fillStyle = ink; g.beginPath(); [[cx + s * 118, h * 0.4], [cx + s * 152, h * 0.47], [cx + s * 408, h - 38], [cx + s * 330, h - 38]].forEach(p => g.lineTo(...p)); g.fill(); g.fillStyle = L.main; g.beginPath(); [[cx + s * 170, h * 0.5], [cx + s * 184, h * 0.53], [cx + s * 440, h - 38], [cx + s * 422, h - 38]].forEach(p => g.lineTo(...p)); g.fill(); }
-      mark(g, cx, h * 0.8, 2.3, L, true);
+      const lg = Character.logo(); if (lg) { const lw = 690, lh = lw * lg.height / lg.width; g.save(); g.shadowColor = 'rgba(60,35,10,.35)'; g.shadowBlur = 18; g.drawImage(lg, cx - lw / 2, h * 0.735 - lh / 2, lw, lh); g.restore(); } else mark(g, cx, h * 0.8, 2.3, L, true);
     });
   }
   function courtArt(L) {
