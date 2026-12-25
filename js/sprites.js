@@ -130,7 +130,7 @@ const Art = (() => {
     else if (name === 'clap') { p = 'clap'; hop = Math.abs(Math.sin(t * 9)) * 0.012; }
     else if (name === 'laugh') hop = Math.abs(Math.sin(t * 10)) * 0.018;
     let lean = 0; if (p === 'sad') { lean = Math.sin(t * 5) * 0.045 * Math.max(0.35, 1 - t * 0.35); sq = t < 0.25 ? 1 - 0.09 * Math.sin(t / 0.25 * Math.PI) : 1 + Math.sin(t * 5) * 0.012; } if (name === 'party:0' || p === 'cheer') lean = Math.sin(t * 9) * 0.035;
-    a.want = p; express(root, a, name, dt, k || 0); a.m.position.y = hop; a.sq = sq; a.m.rotation.z = lean;
+    a.want = p; express(root, a, name, dt, k || 0); a.m.position.y = hop; a.m.position.x = root.userData.nerv ? Math.sin(a.clock * 46) * 0.0045 : 0; a.sq = sq; a.m.rotation.z = lean;
   }
   function face(root, cam) {                                 // turn the drawing to this camera and pick its front or back
     const a = root.userData.art; if (!a) return; const dx = cam.position.x - root.position.x, dz = cam.position.z - root.position.z, l = Math.hypot(dx, dz) || 1, r = root.rotation.y, front = (-Math.sin(r) * dx - Math.cos(r) * dz) / l, side = (-Math.sin(r) * dz + Math.cos(r) * dx) / l, P = a.s.poses, w = a.want || 'idle';

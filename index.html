@@ -88,6 +88,11 @@ h2{font:400 31px/1.05 var(--show)}
 #pows{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}#pows::-webkit-scrollbar{display:none}
 .pow{flex:1 0 62px;height:58px;padding:5px 2px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;line-height:1;background:var(--deep)}
 .pow[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#types span{display:grid;text-align:left;line-height:1.05}#types small{font-size:11.5px;font-weight:700;opacity:.75;margin-top:2px}#types button:disabled{opacity:.45}
+.cap{margin:0 0 -4px;font-size:14px;font-weight:700;line-height:1.1;color:#ffe04a}.cap b,#chTxt b{font:400 17px/1 var(--show);color:#fff;margin-right:5px}#bTaunt span{display:grid;line-height:1.05}#bTaunt small{font-size:11.5px;opacity:.8}
+#charge>div{position:relative}#charge>div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(25% - 1px),#fff9 0 calc(25% + 1px),#0000 0 calc(50% - 1px),#fff9 0 calc(50% + 1px),#0000 0 calc(75% - 1px),#fff9 0 calc(75% + 1px),#0000 0)}
+#score u{text-decoration:none;font-size:12px;margin-right:5px;color:#a9cdff}#score u.on{color:#ffe04a}#score .nv{color:#ff9f86}#score .nv svg{display:inline-block;width:12px;height:12px;margin-right:3px;vertical-align:-1px;fill:#7fd4ff;stroke:none;animation:glow .4s infinite alternate}
+#types button{flex:1 0 auto;position:relative;justify-content:center;gap:5px;padding:6px 7px;font-size:14px}#types{gap:5px}#types .st{position:absolute;top:2px;right:2px;width:11px;height:11px}#types svg:first-child{width:20px;height:20px}
 #charge{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px;font-weight:700;line-height:1.1;gap:5px 8px}#charge>div{grid-column:1/-1;height:18px;border-radius:9px;background:#0a1f5c;border:2.5px solid #fff;overflow:hidden}#charge i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#22c1ff,#2be08a 45%,#ffd52e 75%,#ff7a1c);transition:width .5s}#charge.full #chTxt{color:#ffe04a}#charge.full i{animation:glow .8s infinite alternate}@keyframes glow{to{filter:brightness(1.45)}}
 .row{display:flex;gap:9px}.seg{display:flex;flex:1;background:var(--deep);border-radius:4px;padding:4px}.seg button{flex:1;background:none;padding:6px 4px;border-radius:3px;min-height:44px;font-size:15px}.seg button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
 #bShape{flex:1;text-align:left;line-height:1.2;font-size:15px;position:relative}#bShape small{display:block;color:var(--sun);font-size:13px}
@@ -106,9 +111,10 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
 <section id="panel">
   <div id="play" style="display:contents">
     <p id="hint"></p>
+    <p id="skT" class="cap"></p>
     <div id="types" aria-label="Shot type"></div>
     <div id="charge"><span id="chTxt">Special</span><span id="chPct"></span><div><i id="chBar"></i></div></div>
-    <div id="pows" aria-label="Power-ups"></div>
+    <div id="pows" aria-label="Ultimates"></div>
     <div class="row"><div class="seg" id="side"><button data-v="1" aria-pressed="false">Stick side</button><button data-v="0" aria-pressed="false">Slick side</button></div><button id="bShape" aria-expanded="false">Shot shape<small id="shapeTxt"></small></button></div>
     <div id="shape" hidden>
       <label class="sl" id="angRow" for="ang">Angle<input id="ang" type="range" min="-20" max="20" step="1"><output id="oAng"></output></label>
@@ -120,7 +126,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
         <label class="sl" for="cutD">Distance<input id="cutD" type="range" min="0" max="10" step="1"><output id="oCutD"></output></label>
       </div>
     </div>
-    <div class="row"><button id="bThrow">Throw<small id="tSub">Hold or tap</small></button><button id="bRack"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg>Clear</button><button id="bTaunt" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01"/></svg>Taunt</button><button id="bSad" hidden aria-label="React upset"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 16.500c1-1.800 2.500-2.500 4-2.500s3 .7 4 2.500M7.500 8l2.500 1.500M16.500 8L14 9.500"/></svg>Upset</button><button id="bBump" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 9h6l3-2v10l-3-2H2M22 9h-6l-3-2v10l3-2h6M12 2v2M8 3l1 1.5M16 3l-1 1.5"/></svg>Fist bump</button></div>
+    <div class="row"><button id="bThrow">Throw<small id="tSub">Hold or tap</small></button><button id="bRack"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg>Clear</button><button id="bTaunt" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01"/></svg><span>Taunt<small id="tCost">50%</small></span></button><button id="bSad" hidden aria-label="React upset"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 16.500c1-1.800 2.500-2.500 4-2.500s3 .7 4 2.500M7.500 8l2.500 1.500M16.500 8L14 9.500"/></svg>Upset</button><button id="bBump" hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 9h6l3-2v10l-3-2H2M22 9h-6l-3-2v10l3-2h6M12 2v2M8 3l1 1.5M16 3l-1 1.5"/></svg>Fist bump</button></div>
   </div>
   <div id="edit" hidden></div>
 </section>
@@ -188,12 +194,12 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="js/toon.js?v=28509597"></script>
 <script src="js/physics.js?v=70acf1a5"></script>
 <script src="js/chibi.js?v=5ddafe72"></script>
-<script src="js/sprites.js?v=4cedc35b"></script>
+<script src="js/sprites.js?v=02b85f15"></script>
 <script src="js/character.js?v=db516201"></script>
 <script src="js/scene.js?v=08f00a2b"></script>
 <script src="js/sound.js?v=545eec7a"></script>
 <script src="js/music.js?v=6a3da8a6"></script>
-<script src="js/online.js?v=fcdde364"></script>
-<script src="js/game.js?v=1619fd62"></script>
+<script src="js/online.js?v=1b8d8d0a"></script>
+<script src="js/game.js?v=a38e0cbf"></script>
 </body>
 </html>
