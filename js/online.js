@@ -1,6 +1,6 @@
 /* Online matches: phones connect straight to each other. The host's phone passes messages along; a free matchmaking service only introduces them. */
 const Net = (() => {
-  const VERSION = 30, PRE = 'novisualcornhole-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let peer = null, links = [], beat, on = () => {}, api;
+  const VERSION = 31, PRE = 'novisualcornhole-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let peer = null, links = [], beat, on = () => {}, api;
   const opts = () => Object.assign({ debug: 0 }, self.NV_PEER || {}), newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => ABC[v % ABC.length]).join('');
   const open = () => links.filter(l => l.c.open), raw = (l, m) => { try { l.c.send(m); } catch (e) { console.warn('send', e); } };
   function wire(c, idx) {

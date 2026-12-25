@@ -105,7 +105,7 @@ function newMatch(mode, keep, net) {
 const powered = t => M.mode === 'practice' || M.pl[t].charge >= 100;                  // one special for each side every round
 function newRack() {
   S.low = false;
-  S.world = Phys.world(); S.meshes.forEach(m => { W.sc.remove(m); m.geometry.dispose(); }); S.meshes = []; M.thrown = [0, 0]; M.pl.forEach(p => p.charge = 100); M.cur = M.first; S.won = false; S.last = null; W.arena.rotation.y = end() ? Math.PI : 0; turn();
+  S.world = Phys.world(); S.meshes.forEach(m => { W.sc.remove(m); m.geometry.dispose(); }); S.meshes = []; M.thrown = [0, 0]; M.pl.forEach(p => p.charge = 100); M.cur = M.first; S.won = false; S.last = null; W.arena.rotation.y = end() ? Math.PI : 0; W.court.rotation.z = end() ? Math.PI : 0; turn();
 }
 const inUse = () => [...actors.map(q => q.userData.cfg), ...(stg ? [stg.c] : [])];
 const HOLD = [-0.036, -0.135, -0.012];                          // bag sits on the fingers, thumb over the near edge
@@ -230,7 +230,7 @@ const touchStat = () => cfg(M.cur);
 function startMeter() { $('taunts').hidden = true; S.phase = 'power'; S.hold = 0; S.mt = 0; S.pos = 0; S.combo = 0; hud(); meterUI(); guide(); SND.tap(); }
 function runMeter(dt) {
   const c = touchStat(), st = S.armed && S.armed.k === 'steady', k = PACE[save.pace] ? PACE[save.pace][1] : 1.55, Y = TYPES[S.type];
-  const sp = (S.phase === 'line' ? (1.22 - c.aim * 0.1) * (1 + (k - 1) * 0.35) : (1.16 - c.touch * 0.09) * k * (Y.fast || 1) * (S.phase === 'one' ? 0.92 + S.combo * 0.1 : 1.1)) * (st ? 0.5 : 1) * (isSpec(S.type) ? 0.68 : hardRoll() && S.phase === 'one' ? 1.1 : 1) * (M.press[M.cur] ? 1.18 : 1);
+  const sp = (S.phase === 'line' ? (1.22 - c.aim * 0.1) * (1 + (k - 1) * 0.35) : (1.16 - c.touch * 0.09) * k * (Y.fast || 1) * (S.phase === 'one' ? 0.92 + S.combo * 0.1 : 1.1)) * (st ? 0.5 : 1) * (isSpec(S.type) ? 0.68 : hardRoll() && S.phase === 'one' ? 1.1 : 1) * (M.press[M.cur] ? 1.18 : 1) * 0.82;       // a calmer marker for everyone
   if (S.phase === 'line') { if (S.hold > 0) { S.hold -= dt; return; } S.pos = Math.max(0.5 - OVER, S.pos - dt * sp); return; }      // the marker falls back to the release line
   if (S.hold > 0) { S.hold -= dt; S.pos = S.mt = 0; return; }
   S.mt += dt * sp; const u = S.mt % 2, v = u < 1 ? u : 2 - u; S.pos = v ** 1.4;      // power builds faster the higher it gets
