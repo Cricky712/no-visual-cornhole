@@ -9,8 +9,8 @@ const Phys = (() => {
   const TH = Math.asin(0.205 / 1.22);
   const B = { L: 1.22, W: 0.61, z0: -8.23, y0: 0.1, sin: Math.sin(TH), cos: Math.cos(TH),
     holeS: 1.22 - 0.2286, holeR: 0.0762, T: 0.019 };
-  const MU = { stick: 0.57, slick: 0.41, ground: 0.9, bag: 0.6 };
-  const KEEP = 0.19, DRAG_T = 0.8, DRAG_MU = 0.3, DRAG_PULL = 9, DRAG_R = 0.42;   // a bag being dragged slips on the deck and is drawn to a nearby hole
+  const MU = { stick: 0.57, slick: 0.46, ground: 0.9, bag: 0.6 };
+  const SKIP = 1.4, KEEP = 0.19, DRAG_T = 0.8, DRAG_MU = 0.3, DRAG_PULL = 9, DRAG_R = 0.42;   // a bag being dragged slips on the deck and is drawn to a nearby hole
 
   // links: [a, b, rest, stiffness]
   const LINKS = [];
@@ -151,9 +151,11 @@ const Phys = (() => {
       if (!un.spent && (un.any || o.owner !== un.owner)) { const ex = o.c[0] - un.c[0], sd = Math.abs(ex) > 0.02 ? Math.sign(ex) : o.c[0] < 0 ? -1 : 1; un.spent = true; o.imp = [sd * 2.7, 2.7, 0.7]; o.ghost = w.t + 0.45; w.events.push({ type: 'under', bag: un, other: o, v: 5 }); }
       else o.hop = 0.95; return;
     }
+    const pl = q => q.plow && q.landed && !q.inHole && !q.keep, pw = pl(a) && a.plow === 1 ? a : pl(b) && b.plow === 1 ? b : pl(a) && pl(b) ? (a.c[2] > b.c[2] ? a : b) : pl(a) ? a : pl(b) ? b : null, po = pw === a ? b : a;   // a slick slide shoves bags straight ahead of it
+    const plow = pw && pw.sp > 0.12 && (po.shoved || pw.sp > 0.4);
     const rl = a.roll && !a.inHole ? a : b.roll && !b.inHole ? b : null;          // a rolling bag climbs over the one in its way instead of shoving it
-    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
-    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? 0.2 : 1); let touched = false;
+    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1) / (plow && pw === a ? 40 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1) / (plow && pw === b ? 40 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
+    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? 0.2 : plow ? 0 : 1); let touched = false;
     for (let i = 0; i < NP * 3; i += 3) {
       const x = p[i], y = p[i + 1], z = p[i + 2];
       if (Math.abs(x - b.c[0]) > 0.14 || Math.abs(z - b.c[2]) > 0.14) continue;
@@ -162,7 +164,7 @@ const Phys = (() => {
         const ez = p[i + 2] - r[j + 2]; if (ez > D || ez < -D) continue;
         const ey = p[i + 1] - r[j + 1], d2 = ex * ex + ey * ey + ez * ez;
         if (d2 >= D * D || d2 < 1e-12) continue;
-        const d = Math.sqrt(d2), pen = (D - d) * 0.5, nx = ex / d, ny = ey / d, nz = ez / d;
+        let d = Math.sqrt(d2), pen = (D - d) * 0.5, nx = ex / d, ny = ey / d, nz = ez / d; if (plow) { const f = Math.hypot(ex, ez) || 1e-6; nx = ex / f; ny = 0; nz = ez / f; }
         touched = true;
         // relative slip
         let tx = (p[i] - a.q[i]) - (r[j] - b.q[j]), ty = (p[i + 1] - a.q[i + 1]) - (r[j + 1] - b.q[j + 1]), tz = (p[i + 2] - a.q[i + 2]) - (r[j + 2] - b.q[j + 2]);
@@ -180,10 +182,15 @@ const Phys = (() => {
       }
     }
     if (touched && rl) { if (!rl.hopped && rl.sp > 0.5) { rl.hopped = true; rl.hop = rl.roll; } }
+    if (touched && plow) po.pace = pw.sp;
+    if (touched && plow && !po.shoved && po !== w.bags[w.bags.length - 1]) {   // one bag rides along; each one after that is a lot more to push
+      const m = w.bags[w.bags.length - 1]; po.shoved = true; po.plow = 2; po.asleep = false; po.still = 0; m.n = (m.n || 0) + 1;
+      if (m.n > 1) for (const q of w.bags) if (!q.inHole && (q === m || q.shoved && q !== po)) { for (let i = 0; i < NP * 3; i++) q.v[i] *= 0.55; for (let i = 0; i < NP * 3; i++) q.q[i] = q.p[i] - (q.p[i] - q.q[i]) * 0.55; measure(q); }
+    }
     if (touched) {                                         // near the hole: a touched bag is shoved clear, unless it hangs over the hole and an airmail lands on it
       const m = w.bags[w.bags.length - 1];
       for (const [o, t] of [[a, b], [b, a]]) {
-        if (o === m || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
+        if (o === m || o.shoved || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
         const [x, s, h] = toBoard(...o.c), l = Math.hypot(x, s - B.holeS); if (l > 0.3 || h > 0.12 || h < -0.03) continue;
         if (t === m && m.air && (!m.landed || m.slid < 0.05) && hanging(o)) { o.collect = m.collect = w.t; continue; }
         const [tx] = toBoard(...t.c), d = x - tx, sd = Math.abs(x) > 0.05 ? Math.sign(x) : Math.abs(d) > 0.012 ? Math.sign(d) : 1;
@@ -221,6 +228,10 @@ const Phys = (() => {
         const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds); if (l < DRAG_R && l > 0.004 && h > -0.03 && h < 0.12) { ax += dx / l * DRAG_PULL; ay += ds / l * DRAG_PULL * B.sin; az -= ds / l * DRAG_PULL * B.cos; }
       }
       if (b.power === 'push' && !b.collect && b.landed && !b.inHole) { const [x, s, h] = toBoard(...b.c); if (h < 0.1 && s > B.holeS - 0.42 && Math.abs(x) < 0.17) b.collect = w.t; }   // never sails past the hole
+      if ((b.shoved || b.plow === 1 && b.n) && !b.keep && !b.collect && !b.inHole && !flying && b.sp > 0.22) {   // a push that is still moving when it reaches the hole falls in: the rim gives way and the bags line up with it
+        const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds) || 1e-6, mv = w.bags[w.bags.length - 1].n || 1;
+        if (h > -0.03 && h < 0.09 && l < 0.27 && Math.abs(x) < 0.17) { const f = (mv > 1 ? 4 : 8.5) * Math.min(1, l / 0.05), k = b.sp > 1.1 ? 5 : 0; ax += dx / l * f * 1.25 - b.vc[0] * k; ay += (ds / l * f) * B.sin; az -= (ds / l * f) * B.cos; }
+      }
       if (b.keep && !b.collect && !b.inHole && !flying) {  // slides off to the side of the hole instead of into it
         const [x, s, h] = toBoard(...b.c), l = Math.hypot(x, s - B.holeS) || 1e-6; if (h > -0.02 && h < 0.12 && l < KEEP) { const f = Math.min(1, (KEEP - l) / 0.05), ux = x / l * 0.5 + b.keep * 0.85, us = (s - B.holeS) / l * 0.6, k = 14, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (ux * 0.85 * f - b.vc[0]) * k, fs = (us * 0.85 * f - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
       }
@@ -231,6 +242,7 @@ const Phys = (() => {
         const [x, s, h] = toBoard(...b.c), tg = b.seek && !b.spent && w.t - b.collect < 1.2 ? toBoard(...live[b.seek - 1].c) : null, dx = (tg ? tg[0] : 0) - x, ds = (tg ? tg[1] : B.holeS) - s, l = Math.hypot(dx, ds) || 1e-6; if (h > -0.03 && h < 0.16) { const sp = tg ? 1.75 : Math.min(1.75, 0.35 + 4.2 * l), k = 16, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (dx / l * sp - b.vc[0]) * k, fs = (ds / l * sp - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
       }
       if (b.stiff && !flying) b.stiff = Math.max(0, b.stiff - H * (b.sp < 0.7 ? 6 : 0.55));   // a rolling bag slumps as it slows
+      if (b.skid && b.landed && !b.inHole && !b.collect && !b.keep && b.power !== 'magnet' && b.sp > SKIP) { const [x, s, h] = toBoard(...b.c); if (h > -0.01 && Math.hypot(x, s - B.holeS) < 0.2) ay += G * 0.85 * Math.min(1, (b.sp - SKIP) / 0.7); }   // too hot: a fast slide skips across the hole
       const damp = flying ? 0 : b.stiff ? 0.0008 : 0.012;               // fill shifting inside the bag soaks up energy
       for (let i = 0; i < NP * 3; i += 3) {
         v[i] += ax * H; v[i + 1] += ay * H; v[i + 2] += az * H;
@@ -242,7 +254,7 @@ const Phys = (() => {
         const [x, s, h] = toBoard(...b.c), l = Math.hypot(x, s - B.holeS); b.over = !b.keep && l < w.holeR * 0.92 && h < 0.09 && b.sp < 1.6 ? (b.over || 0) + H : 0;
         if (b.over > 0.05) { for (let i = 0; i < NP * 3; i += 3) { p[i] += -x * 6 * H * H * 60; p[i + 1] -= 9 * H * H; } b.sq = Math.max(0.55, (b.sq || 1) - H * 2.2); } else if (b.sq < 1) b.sq = Math.min(1, b.sq + H * 3);
       } else if (b.sq < 1 && b.sunk) b.sq = 1;
-      if (!flying && b.landed && !b.inHole && !b.stiff && !b.keep) {    // cloth with nothing under it droops into the hole
+      if (!flying && b.landed && !b.inHole && !b.stiff && !b.keep && !(b.skid && b.sp > SKIP)) {    // cloth with nothing under it droops into the hole
         const [cx, cs] = toBoard(...b.c); if (Math.hypot(cx, cs - B.holeS) < 0.19) for (let i = 0; i < NP * 3; i += 3) { const [x, s, h] = toBoard(p[i], p[i + 1], p[i + 2]); if (h < 0.06 && Math.hypot(x, s - B.holeS) < w.holeR * 0.92) p[i + 1] -= 9 * H * H; }
       }
       const sq = b.sq || 1;
@@ -265,6 +277,7 @@ const Phys = (() => {
       const v = b.v, p = b.p, q = b.q;
       for (let i = 0; i < NP * 3; i++) { v[i] = (p[i] - q[i]) / H; if (v[i] > 14) v[i] = 14; else if (v[i] < -14) v[i] = -14; }
       measure(b);
+      if (b.shoved && !b.inHole && b.sp > b.pace) { const f = b.pace / b.sp; for (let i = 0; i < NP * 3; i++) v[i] *= f; measure(b); }   // travels with the bag pushing it, never faster
       if (b.kill) { for (let i = 0; i < NP * 3; i++) v[i] = b.vc[i % 3] + (v[i] - b.vc[i % 3]) * (1 - b.kill); b.kill = 0; }   // the deck grabs the edge and eats some spin
       if (b.touch) {                                       // the loaded back edge (or the low side of a cut) digs in
         b.touch = false; const f = b.flip || 0, kx = b.kick || 0; for (let i = 0; i < NP * 3; i += 3) { v[i] += kx; v[i + 1] += f * (p[i + 2] - b.c[2]); v[i + 2] -= f * (p[i + 1] - b.c[1]); }
