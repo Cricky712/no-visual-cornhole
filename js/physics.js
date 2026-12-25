@@ -152,10 +152,12 @@ const Phys = (() => {
       else o.hop = 0.95; return;
     }
     const pl = q => q.plow && (q.landed || q.plow === 1 && q.hit) && !q.inHole && !q.keep, pw = pl(a) && a.plow === 1 ? a : pl(b) && b.plow === 1 ? b : pl(a) && pl(b) ? (a.c[2] > b.c[2] ? a : b) : pl(a) ? a : pl(b) ? b : null, po = pw === a ? b : a;   // a slick slide shoves bags straight ahead of it
-    const plow = pw && pw.sp > 0.12 && (po.shoved || pw.sp > 0.4);
+    const mg = a.power === 'magnet' && !a.inHole ? a : b.power === 'magnet' && !b.inHole ? b : null, mo = mg === a ? b : a;   // Magnet pulls its own bag only: it slips past a bag off to the side, and pushes one only when it sits squarely in the lane
+    let slip = false; if (mg && !mo.shoved && !mo.inHole) { const [mx, ms] = toBoard(...mg.c), [ox, os] = toBoard(...mo.c); slip = mo.brush || !(Math.abs(ox) < 0.1 && Math.abs(ox - mx) < 0.075 && os > ms); if (slip) mo.brush = true; }
+    const plow = !slip && pw && pw.sp > 0.12 && (po.shoved || pw.sp > 0.4);
     const rl = a.roll && !a.inHole ? a : b.roll && !b.inHole ? b : null;          // a rolling bag climbs over the one in its way instead of shoving it
-    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1) / (plow && pw === a ? 40 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1) / (plow && pw === b ? 40 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
-    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? 0.2 : plow ? 0 : 1); let touched = false;
+    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1) / (plow && pw === a || slip && mo === a ? 14 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1) / (plow && pw === b || slip && mo === b ? 14 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
+    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? 0.2 : plow || slip ? 0 : 1); let touched = false;
     for (let i = 0; i < NP * 3; i += 3) {
       const x = p[i], y = p[i + 1], z = p[i + 2];
       if (Math.abs(x - b.c[0]) > 0.14 || Math.abs(z - b.c[2]) > 0.14) continue;
@@ -181,6 +183,7 @@ const Phys = (() => {
         const dx = o.c[0] - m.c[0], sd = Math.abs(dx) > 0.02 ? Math.sign(dx) : o.c[0] < 0 ? -1 : 1; m.spent = true; m.imp = [0, -0.4, 0]; m.mu = 3; o.imp = [sd * 2.3 + dx * 6, 3, -4.4]; o.ghost = w.t + 0.35; o.asleep = false; o.still = 0; w.events.push({ type: 'blast', bag: m, other: o, v: 9 });
       }
     }
+    if (touched && slip) { const [mx, ms] = toBoard(...mg.c), [ox, os] = toBoard(...mo.c); mg.by = [mx - ox, ms - os, w.t]; }
     if (touched && rl) { if (!rl.hopped && rl.sp > 0.5) { rl.hopped = w.t; { const s0 = toBoard(...rl.c)[1], f = Math.max(0.8, rl.vc[1] * B.sin - rl.vc[2] * B.cos); rl.hop = Math.max(0.75, Math.min(rl.roll, HOPK * G * Math.max(0, B.holeS - s0) / f / 2)); } { const s0 = toBoard(...rl.c)[1], f = Math.max(0.8, rl.vc[1] * B.sin - rl.vc[2] * B.cos), g = Math.min(1, Math.max(0, B.holeS - s0) / AIR / f); rl.carry = [rl.vc[0] * g, f * g]; } } }
     if (touched && rl && rl.hopped) { rl.over2 = w.t; }
     if (touched && plow) { po.pace = pw.sp; po.paceT = w.t; po.lead = pw; }
@@ -191,7 +194,7 @@ const Phys = (() => {
     if (touched) {                                         // near the hole: a touched bag is shoved clear, unless it hangs over the hole and an airmail lands on it
       const m = w.bags[w.bags.length - 1];
       for (const [o, t] of [[a, b], [b, a]]) {
-        if (o === m || o.shoved || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
+        if (o === m || slip && o === mo || o.shoved || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
         const [x, s, h] = toBoard(...o.c), l = Math.hypot(x, s - B.holeS); if (l > 0.3 || h > 0.12 || h < -0.03) continue;
         if (t === m && m.air && (!m.landed || m.slid < 0.05) && hanging(o)) { o.collect = m.collect = w.t; continue; }
         const [tx] = toBoard(...t.c), d = x - tx, sd = Math.abs(x) > 0.05 ? Math.sign(x) : Math.abs(d) > 0.012 ? Math.sign(d) : 1;
@@ -219,9 +222,13 @@ const Phys = (() => {
         ax = -m * rx + b.curve; ay -= m * ry; az = -m * rz;
       } else if (b.power === 'magnet' && !b.inHole) {
         const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds);
-        if (l < 0.6 && l > 0.004 && h > -0.03 && h < 0.2) {
-          const a = 11.5, k = 5; ax += dx / l * a - b.vc[0] * k;
-          const as = ds / l * a, vs = b.vc[1] * B.sin - b.vc[2] * B.cos;
+        if (l < (b.by ? 0.85 : 0.6) && l > 0.004 && h > -0.03 && h < 0.2) {
+          const a = 11.5, k = 5; let ux = dx / l, us = ds / l;
+          if (b.by && w.t - b.by[2] < 0.06) {                 // a bag is in the way: go around it on the side nearer the hole
+            const ol = Math.hypot(b.by[0], b.by[1]) || 1e-6, ox = b.by[0] / ol, os = b.by[1] / ol; if (ux * ox + us * os < 0.35) { b.side = b.side || (-os * ux + ox * us >= 0 ? 1 : -1); ux = -os * b.side * 1.1 + ox * 0.45; us = ox * b.side * 1.1 + os * 0.45; }
+          }
+          ax += ux * a - b.vc[0] * k;
+          const as = us * a, vs = b.vc[1] * B.sin - b.vc[2] * B.cos;
           ay += (as - vs * k) * B.sin; az -= (as - vs * k) * B.cos;
         }
       }
@@ -287,6 +294,9 @@ const Phys = (() => {
       }
       if (b.carry && !b.inHole && w.t - b.over2 < 0.05 && w.t - b.hopped < 0.6) {   // rolling over a bag: keeps its line and speed instead of being stopped by it
         const [cx, cs] = b.carry, vx = b.vc[0], vs = b.vc[1] * B.sin - b.vc[2] * B.cos, dx = (cx * CARRY - vx) * 0.12, ds = (cs * CARRY - vs) * 0.12; for (let i = 0; i < NP * 3; i += 3) { v[i] += dx; v[i + 1] += ds * B.sin; v[i + 2] -= ds * B.cos; } measure(b);
+      }
+      if (b.by && b.power === 'magnet' && !b.inHole && w.t - b.by[2] < 0.03) {      // a soft brush: no bouncing back off the bag it is passing
+        const ol = Math.hypot(b.by[0], b.by[1]) || 1e-6, ox = b.by[0] / ol, os = b.by[1] / ol, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, out = b.vc[0] * ox + vs * os, d = out > 0.12 ? 0.12 - out : 0; for (let i = 0; i < NP * 3; i += 3) { v[i] += ox * d; v[i + 1] += os * d * B.sin; v[i + 2] -= os * d * B.cos; for (let e = 0; e < 3; e++) v[i + e] = b.vc[e] + (v[i + e] - b.vc[e]) * 0.9 + (e === 0 ? ox * d * 0.1 : e === 1 ? os * d * B.sin * 0.1 : -os * d * B.cos * 0.1); } measure(b);
       }
       if (b.kill) { for (let i = 0; i < NP * 3; i++) v[i] = b.vc[i % 3] + (v[i] - b.vc[i % 3]) * (1 - b.kill); b.kill = 0; }   // the deck grabs the edge and eats some spin
       if (b.touch) {                                       // the loaded back edge (or the low side of a cut) digs in
