@@ -75,7 +75,7 @@ h2{font:400 31px/1.05 var(--show)}
   <div class="over" id="wind"><svg id="vane" width="20" height="20" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="mph">0 mph</span></div>
   <div class="over" id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="bReplay" aria-label="Replay last throw" hidden><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg></button><button id="zReset" aria-label="Reset camera"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg></button></div>
   <div class="over" id="tip">Drag to aim. Blue lands, yellow stops.</div>
-  <svg class="over" id="meter" aria-hidden="true" hidden><defs><linearGradient id="aGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22c1ff"/><stop offset=".45" stop-color="#2be08a"/><stop offset=".62" stop-color="#ffd52e"/><stop offset="1" stop-color="#ff4630"/></linearGradient></defs>
+  <svg class="over" id="meter" aria-hidden="true" hidden><defs><linearGradient id="aGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22c1ff"/><stop offset=".5" stop-color="#2be08a"/><stop offset=".85" stop-color="#ffd52e"/><stop offset="1" stop-color="#ff4630"/></linearGradient></defs>
     <path class="arc" id="aOut"/><path class="arc" id="aBase"/><path class="arc" id="aPast"/><path class="arc" id="fill"/><path class="arc g p" id="good"/><path class="arc g l" id="lGood"/><g id="aTicks"></g><path class="arc b p" id="best"/><path class="arc b l" id="lBest"/><g id="aLine"><path d="M0 23l13 20h-26z"/></g><g id="mark"><path d="M-6-25h12v50h-12z"/></g>
     <svg x="100%" y="0" overflow="visible"><text id="mTitle" x="-16" y="36">Power</text><text id="mPct" x="-16" y="90">0%</text></svg></svg>
   <div class="over" id="taunts" hidden></div><div class="over say" id="sayA" hidden></div><div class="over say" id="sayB" hidden></div>
@@ -110,6 +110,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
     <div id="pows" aria-label="Power-ups"></div>
     <div class="row"><div class="seg" id="side"><button data-v="1" aria-pressed="false">Stick side</button><button data-v="0" aria-pressed="false">Slick side</button></div><button id="bShape" aria-expanded="false">Shot shape<small id="shapeTxt"></small></button></div>
     <div id="shape" hidden>
+      <label class="sl" id="angRow" for="ang">Angle<input id="ang" type="range" min="-20" max="20" step="1"><output id="oAng"></output></label>
       <label class="sl" id="loftRow" for="loft">Loft<input id="loft" type="range" min="24" max="52" step="1"><output id="oLoft"></output></label>
       <label class="sl" id="curveRow" for="curve">Curve<input id="curve" type="range" min="-10" max="10" step="1"><output id="oCurve"></output></label>
       <div id="cutRows" hidden>
@@ -132,7 +133,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
 #home{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,7vh,64px) 18px 24px;background:linear-gradient(#0b2a7800 45%,#0b2a78 72%)}
 #home h2{font-size:clamp(60px,21vw,140px);line-height:.82;text-transform:uppercase;text-align:center;color:var(--cream);text-shadow:0 5px 0 var(--coral)}
 #home div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:440px;margin:0 auto}
-#home div{grid-template-columns:repeat(6,minmax(0,1fr))}#home button{grid-column:span 2;min-height:56px;font-size:15px;padding:6px}#home #hNet{grid-column:1/-1;background:#fff;color:var(--ink);font:400 26px/1 var(--show);min-height:60px}#code{font:400 60px/1 var(--show);letter-spacing:.08em;text-align:center;background:var(--deep);border-radius:14px;padding:14px;color:#ffe04a;-webkit-user-select:text;user-select:text}.pl{display:flex;align-items:center;gap:9px;background:var(--deep);border-radius:10px;padding:10px 12px}.pl span{color:var(--sun)}.err{background:#7a1630;border-radius:10px;padding:10px 12px}#home [data-fmt]{grid-column:span 3;background:linear-gradient(#3a8bff,#0f46ad);font:400 30px/1 var(--show);min-height:72px}
+#home div{grid-template-columns:repeat(6,minmax(0,1fr))}#home button{grid-column:span 2;min-height:56px;font-size:15px;padding:6px}#home #hMake{grid-column:1/-1;background:#ffe04a;color:var(--ink);font:400 24px/1 var(--show);min-height:56px}#lMake{background:none;border:3px dashed var(--line);align-content:center!important;justify-items:center;min-height:112px}#home #hNet{grid-column:1/-1;background:#fff;color:var(--ink);font:400 26px/1 var(--show);min-height:60px}#code{font:400 60px/1 var(--show);letter-spacing:.08em;text-align:center;background:var(--deep);border-radius:14px;padding:14px;color:#ffe04a;-webkit-user-select:text;user-select:text}.pl{display:flex;align-items:center;gap:9px;background:var(--deep);border-radius:10px;padding:10px 12px}.pl span{color:var(--sun)}.err{background:#7a1630;border-radius:10px;padding:10px 12px}#home [data-fmt]{grid-column:span 3;background:linear-gradient(#3a8bff,#0f46ad);font:400 30px/1 var(--show);min-height:72px}
 #load{text-align:center;font-weight:700}
 #roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .card{position:relative;background:var(--mid);border-radius:14px;overflow:hidden;text-align:center;font-weight:800;font-size:15px}
@@ -151,18 +152,18 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--line);border-
 #crop{width:min(260px,70vw);height:auto;aspect-ratio:1;border-radius:50%;margin:auto;touch-action:none;background:#0007;display:block;cursor:move}
 ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}.how li>span{background:var(--mid);border-radius:10px;height:44px;display:grid;place-items:center}
 </style>
-<div id="home"><h2>No Visual<br>Cornhole</h2><p id="load">Setting up the boards…</p><div id="hBtns" hidden><button data-fmt="1">1 v 1</button><button data-fmt="2">2 v 2</button><button id="hNet" hidden>Play online</button><button id="hPrac">Practice</button><button id="hChars">Characters</button><button id="hHow">How to play</button></div></div>
+<div id="home"><h2>No Visual<br>Cornhole</h2><p id="load">Setting up the boards…</p><div id="hBtns" hidden><button id="hMake" hidden>Create your player</button><button data-fmt="1">1 v 1</button><button data-fmt="2">2 v 2</button><button id="hNet" hidden>Play online</button><button id="hPrac">Practice</button><button id="hChars">Characters</button><button id="hHow">How to play</button></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden><div id="sheetIn"></div></div>
 <script src="lib/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="js/toon.js?v=0da27d65"></script>
-<script src="js/physics.js?v=913c056d"></script>
+<script src="js/physics.js?v=c06116d3"></script>
 <script src="js/chibi.js?v=9dcc93d4"></script>
-<script src="js/character.js?v=a9f0826b"></script>
+<script src="js/character.js?v=0fe5db17"></script>
 <script src="js/scene.js?v=f8303b61"></script>
 <script src="js/sound.js?v=545eec7a"></script>
 <script src="js/music.js?v=6a3da8a6"></script>
-<script src="js/online.js?v=08962eba"></script>
-<script src="js/game.js?v=d683a235"></script>
+<script src="js/online.js?v=c3d8d202"></script>
+<script src="js/game.js?v=e4c3af10"></script>
 </body>
 </html>
