@@ -17,7 +17,7 @@ const Character = (() => {
     mood: ['Happy', 'Focused', 'Cocky', 'Calm', 'Grin'],
     emblem: ['Sun', 'Star', 'Bolt', 'Anchor', 'Stripes'],
     pattern: ['Solid', 'Foil', 'Split', 'Honeycomb', 'Camo', 'Splatter', 'Herringbone', 'Flames', 'Holiday knit', 'Galaxy', 'Carbon', 'Lightning'],
-    special: ['None', 'Slide', 'Airmail', 'Roll bag', 'Sticky', 'Bar of soap', 'Cut shot'],
+    special: ['None', 'Slide', 'Airmail', 'Roll bag', 'Block', 'Bar of soap', 'Cut shot'],
     move: ['Boot scoot', 'Flex', 'Robot', 'Raise the roof', 'Air guitar']
   };
   const HAIRS = [[null, 'short04', 'short02', 'short01', 'long01', 'ponytail01', 'afro01', 'short03'], [null, 'short04', 'short02', 'bob02', 'long01', 'ponytail01', 'afro01', 'bob01']];
