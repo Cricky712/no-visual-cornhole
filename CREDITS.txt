@@ -1,0 +1,6 @@
+Body, clothing, hair and skin assets: MakeHuman project (makehumancommunity.org), released under CC0 1.0. Meshes were re-posed, simplified and recolored for this game.
+
+three.js r160, MIT License, (c) 2010-2023 three.js authors, https://threejs.org
+PeerJS 1.5.5, MIT License, (c) 2015 Michelle Bu and Eric Zhang, https://peerjs.com
+Barlow and Barlow Condensed, SIL Open Font License 1.1, (c) 2017 The Barlow Project Authors, https://github.com/jpt/barlow
+Music and sound effects: original, generated in code for this game.

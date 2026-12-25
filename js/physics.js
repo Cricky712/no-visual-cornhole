@@ -1,0 +1,306 @@
+/* Cornhole physics. Units: metres, seconds, kilograms.
+   Each bag is a 6x6 cloth of linked masses (position-based dynamics), so it bends,
+   drapes over edges, shoves other bags and folds through the hole.
+   Thrower faces -z. Regulation sizes: 27 ft between boards, 2x4 ft deck, 6 in hole, 16 oz bags. */
+const Phys = (() => {
+  const N = 6, NP = N * N, SIZE = 0.152, GAP = SIZE / (N - 1);
+  const H = 1 / 480, G = 9.81, R = 0.016, D = 0.0325;
+  const DRAG = 0.0105;                       // 0.5*rho*Cd*A/m for a flat 16 oz bag
+  const TH = Math.asin(0.205 / 1.22);
+  const B = { L: 1.22, W: 0.61, z0: -8.23, y0: 0.1, sin: Math.sin(TH), cos: Math.cos(TH),
+    holeS: 1.22 - 0.2286, holeR: 0.0762, T: 0.019 };
+  const MU = { stick: 0.57, slick: 0.41, ground: 0.9, bag: 0.6 };
+  const DRAG_T = 0.8, DRAG_MU = 0.3, DRAG_PULL = 9, DRAG_R = 0.42;   // a bag being dragged slips on the deck and is drawn to a nearby hole
+
+  // links: [a, b, rest, stiffness]
+  const LINKS = [];
+  const id = (i, j) => i * N + j;
+  const link = (a, b, r, k) => LINKS.push([a, b, r, k]);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    if (i + 1 < N) link(id(i, j), id(i + 1, j), GAP, 0.9);
+    if (j + 1 < N) link(id(i, j), id(i, j + 1), GAP, 0.9);
+    if (i + 1 < N && j + 1 < N) {
+      link(id(i, j), id(i + 1, j + 1), GAP * Math.SQRT2, 0.25);
+      link(id(i + 1, j), id(i, j + 1), GAP * Math.SQRT2, 0.25);
+    }
+    if (i + 2 < N) link(id(i, j), id(i + 2, j), GAP * 2, 0.012);
+    if (j + 2 < N) link(id(i, j), id(i, j + 2), GAP * 2, 0.012);
+  }
+
+  // board coordinates: s = distance up the deck, h = height above the deck
+  const toBoard = (x, y, z) => {
+    const dy = y - B.y0, dz = z - B.z0;
+    return [x, dy * B.sin - dz * B.cos, dy * B.cos + dz * B.sin];
+  };
+  const toWorld = (x, s, h) => [x, B.y0 + s * B.sin + h * B.cos, B.z0 - s * B.cos + h * B.sin];
+
+  function makeBag(o) {
+    return Object.assign({ owner: 0, p: new Float64Array(NP * 3), q: new Float64Array(NP * 3), v: new Float64Array(NP * 3),
+      stickDown: true, mu: 0, mass: 1, power: null, curve: 0, landed: false, ground: false, asleep: false, still: 0,
+      inHole: false, age: 0, c: [0, 0, 0], sp: 0, up: 1, hit: 0, tow: 0 }, o);
+  }
+
+  /* throw spec: {from:[x,y,z], vel:[x,y,z], bank, nose, spin} */
+  function launch(bag, t) {
+    const [vx, , vz] = t.vel, yaw = Math.atan2(-vx, -vz);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cb = Math.cos(t.bank || 0), sb = Math.sin(t.bank || 0);
+    const cn = Math.cos(t.nose || 0), sn = Math.sin(t.nose || 0), w = t.spin || 0, tb = t.tumble || 0;      // tumble: end-over-end topspin, rad/s
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const k = id(i, j) * 3;
+      const place = (x, z) => {
+        let y = -z * sn, zz = z * cn;                       // nose up
+        const x2 = x * cb - y * sb, y2 = x * sb + y * cb;   // bank
+        return [x2 * cy + zz * sy, y2, -x2 * sy + zz * cy];
+      };
+      const lx = (j - (N - 1) / 2) * GAP, lz = (i - (N - 1) / 2) * GAP;
+      const a = place(lx, lz), s = place(lz * w, -lx * w);
+      if (tb) { const ux = -tb * cy, uz = tb * sy; s[0] += -uz * a[1]; s[1] += uz * a[0] - ux * a[2]; s[2] += ux * a[1]; }
+      for (let d = 0; d < 3; d++) {
+        bag.p[k + d] = bag.q[k + d] = t.from[d] + a[d];
+        bag.v[k + d] = t.vel[d] + s[d];
+      }
+    }
+    measure(bag);
+  }
+
+  function measure(b) {
+    let x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0;
+    for (let i = 0; i < NP * 3; i += 3) { x += b.p[i]; y += b.p[i + 1]; z += b.p[i + 2]; vx += b.v[i]; vy += b.v[i + 1]; vz += b.v[i + 2]; }
+    b.c = [x / NP, y / NP, z / NP]; b.vc = [vx / NP, vy / NP, vz / NP]; b.sp = Math.hypot(...b.vc);
+    // which face looks up: diagonal cross product
+    const p = b.p, A = 0, C = id(N - 1, N - 1) * 3, E = id(0, N - 1) * 3, F = id(N - 1, 0) * 3;
+    const ax = p[C] - p[A], az = p[C + 2] - p[A + 2], bx = p[E] - p[F], bz = p[E + 2] - p[F + 2];
+    b.up = az * bx - ax * bz >= 0 ? 1 : -1;
+  }
+
+  function world() { return { bags: [], wind: [0, 0, 0], holeR: B.holeR, t: 0, events: [] }; }
+  function clone(w) {
+    return { wind: w.wind.slice(), holeR: w.holeR, t: 0, events: [], bags: w.bags.map(b => Object.assign({}, b,
+      { p: b.p.slice(), q: b.q.slice(), v: b.v.slice(), c: b.c.slice() })) };
+  }
+
+  const n = [0, 0, 0];
+  function contact(b, k, depth, mu) {          // push out along n, then Coulomb friction
+    const p = b.p, q = b.q;
+    p[k] += n[0] * depth; p[k + 1] += n[1] * depth; p[k + 2] += n[2] * depth;
+    let dx = p[k] - q[k], dy = p[k + 1] - q[k + 1], dz = p[k + 2] - q[k + 2];
+    const dn = dx * n[0] + dy * n[1] + dz * n[2];
+    dx -= dn * n[0]; dy -= dn * n[1]; dz -= dn * n[2];
+    const l = Math.hypot(dx, dy, dz); if (l < 1e-9) return;
+    const f = Math.min(1, mu * depth / l);
+    p[k] -= dx * f; p[k + 1] -= dy * f; p[k + 2] -= dz * f;
+  }
+
+  function collideStatic(w, b) {
+    const p = b.p, q = b.q, W2 = B.W / 2, face = (b.up > 0) === b.stickDown;
+    const mu = b.collect ? 0.12 : (b.mu || (face ? MU.stick : MU.slick)) * (w.t < b.tow && b.mu < 2 ? DRAG_MU : 1);
+    for (let k = 0; k < NP * 3; k += 3) {
+      if (p[k + 1] < R) {
+        if (!b.ground && !b.inHole) { b.ground = true; w.events.push({ type: 'ground', bag: b, v: b.sp }); }
+        n[0] = 0; n[1] = 1; n[2] = 0; contact(b, k, R - p[k + 1], MU.ground);
+      }
+      if (p[k + 2] > B.z0 + 0.1 || p[k + 1] > 0.5) continue;
+      const x = p[k], dy = p[k + 1] - B.y0, dz = p[k + 2] - B.z0;
+      const s = dy * B.sin - dz * B.cos, h = dy * B.cos + dz * B.sin;
+      if (Math.abs(x) > W2 + R || s < -R || s > B.L + R || h > R) continue;
+      const qy = q[k + 1] - B.y0, qz = q[k + 2] - B.z0, qs = qy * B.sin - qz * B.cos, qh = qy * B.cos + qz * B.sin, qx = q[k];
+      const inside = Math.abs(qx) <= W2 && qs >= 0 && qs <= B.L;
+      if (qh > -B.T / 2 && inside) {                       // on the deck
+        const hx = x, hs = s - B.holeS, rd = Math.hypot(hx, hs);
+        if (rd >= w.holeR) {
+          n[0] = 0; n[1] = B.cos; n[2] = B.sin;
+          if (!b.landed) { b.landed = true; if (b.grab) b.kill = b.grab; b.touch = !!(b.flip || b.kick); w.events.push({ type: 'land', bag: b, v: b.sp }); }
+          contact(b, k, R - h, mu);
+        } else {                                           // rounded rim of the hole
+          const dr = rd - w.holeR, l = Math.hypot(dr, h);
+          if (l < R && l > 1e-6) {
+            const a = dr / l, c = h / l, ux = rd > 1e-6 ? hx / rd : 0, us = rd > 1e-6 ? hs / rd : 0;
+            n[0] = a * ux; const ns = a * us;
+            n[1] = ns * B.sin + c * B.cos; n[2] = -ns * B.cos + c * B.sin;
+            contact(b, k, (R - l) * 0.8, 0.22);
+          }
+        }
+      } else if (h < 0) {
+        if (inside) {                                      // underneath: stay in the box
+          const rd = Math.hypot(x, s - B.holeS);
+          if (h > -B.T - R && rd > w.holeR - R) {
+            if (rd < w.holeR + 0.03) {                     // throat of the hole
+              const e = rd - (w.holeR - R), ux = x / rd, us = (s - B.holeS) / rd;
+              n[0] = -ux; n[1] = -us * B.sin; n[2] = us * B.cos; contact(b, k, e, 0.15);
+            } else { n[0] = 0; n[1] = -B.cos; n[2] = -B.sin; contact(b, k, h + B.T + R, 0.2); }
+          }
+          if (Math.abs(x) > W2 - 0.03) { n[0] = -Math.sign(x); n[1] = n[2] = 0; contact(b, k, Math.abs(x) - W2 + 0.03, 0.4); }
+          if (s > B.L - 0.03) { n[0] = 0; n[1] = -B.sin; n[2] = B.cos; contact(b, k, s - B.L + 0.03, 0.4); }
+        } else if (h < -0.004) {                           // outside faces of the frame
+          if (qs < 0) { n[0] = 0; n[1] = -B.sin; n[2] = B.cos; contact(b, k, s + R, 0.5); }
+          else if (Math.abs(qx) > W2) { n[0] = Math.sign(qx); n[1] = n[2] = 0; contact(b, k, W2 + R - Math.abs(x), 0.5); }
+          else if (qs > B.L) { n[0] = 0; n[1] = B.sin; n[2] = -B.cos; contact(b, k, B.L + R - s, 0.5); }
+        }
+      }
+    }
+  }
+
+  function collideBags(w, a, b) {
+    const dx = a.c[0] - b.c[0], dy = a.c[1] - b.c[1], dz = a.c[2] - b.c[2];
+    if (dx * dx + dy * dy + dz * dz > 0.0625) return;
+    const rl = a.roll && !a.inHole ? a : b.roll && !b.inHole ? b : null;          // a rolling bag climbs over the one in its way instead of shoving it
+    const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 9 : 1), wb = 1 / b.mass / (rl === a ? 9 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
+    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? 0.2 : 1); let touched = false;
+    for (let i = 0; i < NP * 3; i += 3) {
+      const x = p[i], y = p[i + 1], z = p[i + 2];
+      if (Math.abs(x - b.c[0]) > 0.14 || Math.abs(z - b.c[2]) > 0.14) continue;
+      for (let j = 0; j < NP * 3; j += 3) {
+        const ex = p[i] - r[j]; if (ex > D || ex < -D) continue;
+        const ez = p[i + 2] - r[j + 2]; if (ez > D || ez < -D) continue;
+        const ey = p[i + 1] - r[j + 1], d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= D * D || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2), pen = (D - d) * 0.5, nx = ex / d, ny = ey / d, nz = ez / d;
+        touched = true;
+        // relative slip
+        let tx = (p[i] - a.q[i]) - (r[j] - b.q[j]), ty = (p[i + 1] - a.q[i + 1]) - (r[j + 1] - b.q[j + 1]), tz = (p[i + 2] - a.q[i + 2]) - (r[j + 2] - b.q[j + 2]);
+        const tn = tx * nx + ty * ny + tz * nz; tx -= tn * nx; ty -= tn * ny; tz -= tn * nz;
+        const tl = Math.hypot(tx, ty, tz), f = tl > 1e-9 ? Math.min(1, mu * pen / tl) : 0;
+        p[i] += (nx * pen - tx * f) * sa; p[i + 1] += (ny * pen - ty * f) * sa; p[i + 2] += (nz * pen - tz * f) * sa;
+        r[j] -= (nx * pen - tx * f) * sb; r[j + 1] -= (ny * pen - ty * f) * sb; r[j + 2] -= (nz * pen - tz * f) * sb;
+      }
+    }
+    if (touched) for (const [m, o] of [[a, b], [b, a]]) {
+      if (m.spent || o.inHole || o.gone || m.inHole) continue;
+      if (m.power === 'push') { m.spent = true; m.collect = o.collect = w.t; w.events.push({ type: 'collect', bag: m, other: o, v: 3 }); }           // Push: gathers the bag it hits, and both ride into the hole
+      if (m.power === 'knockout' && (m.any || m.owner !== o.owner)) {                                                                                // Knockout: theirs is launched off the board, yours stops dead
+        const dx = o.c[0] - m.c[0], sd = Math.abs(dx) > 0.02 ? Math.sign(dx) : o.c[0] < 0 ? -1 : 1; m.spent = true; m.imp = [0, -0.4, 0]; m.mu = 3; o.imp = [sd * 2.3 + dx * 6, 3, -4.4]; o.ghost = w.t + 0.35; o.asleep = false; o.still = 0; w.events.push({ type: 'blast', bag: m, other: o, v: 9 });
+      }
+    }
+    if (touched && rl) { if (!rl.hopped && rl.sp > 0.5) { rl.hopped = true; rl.hop = rl.roll; } }
+    else if (touched && (a.sp > 0.22 || b.sp > 0.22)) { const near = q => { const [x, s, h] = toBoard(...q.c); return h > 0 && h < 0.12 && Math.hypot(x, s - B.holeS) < 0.5; }; if (near(a) && near(b)) a.tow = b.tow = w.t + DRAG_T; }
+    if (touched) {
+      if (b.asleep && a.sp > 0.06) { b.asleep = false; b.still = 0; }
+      if (a.asleep && b.sp > 0.06) { a.asleep = false; a.still = 0; }
+      const rel = Math.hypot(a.vc[0] - b.vc[0], a.vc[2] - b.vc[2]);
+      if (rel > 0.7 && w.t - Math.max(a.hit, b.hit) > 0.25) { a.hit = b.hit = w.t; w.events.push({ type: 'knock', bag: a, other: b, v: rel }); }
+    }
+  }
+
+  function step(w) {
+    w.t += H;
+    const live = w.bags;
+    for (const b of live) {
+      if (b.asleep || b.gone || b.sunk) continue;
+      const v = b.v, p = b.p, q = b.q; b.age += H;
+      const flying = !b.landed && !b.ground && !b.hit;
+      let ax = 0, ay = -G, az = 0;
+      if (flying) {
+        const rx = b.vc[0] - w.wind[0], ry = b.vc[1], rz = b.vc[2] - w.wind[2], m = DRAG * Math.hypot(rx, ry, rz) / Math.sqrt(b.mass);
+        ax = -m * rx + b.curve; ay -= m * ry; az = -m * rz;
+      } else if (b.power === 'magnet' && !b.inHole) {
+        const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds);
+        if (l < 0.6 && l > 0.004 && h > -0.03 && h < 0.2) {
+          const a = 11.5, k = 5; ax += dx / l * a - b.vc[0] * k;
+          const as = ds / l * a, vs = b.vc[1] * B.sin - b.vc[2] * B.cos;
+          ay += (as - vs * k) * B.sin; az -= (as - vs * k) * B.cos;
+        }
+      }
+      if ((w.t < b.tow && b.mu < 2 || b.roll) && !b.inHole && !flying) {
+        const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds); if (l < DRAG_R && l > 0.004 && h > -0.03 && h < 0.12) { ax += dx / l * DRAG_PULL; ay += ds / l * DRAG_PULL * B.sin; az -= ds / l * DRAG_PULL * B.cos; }
+      }
+      if (b.power === 'push' && !b.collect && b.landed && !b.inHole) { const [x, s, h] = toBoard(...b.c); if (h < 0.1 && s > B.holeS - 0.42 && Math.abs(x) < 0.17) b.collect = w.t; }   // never sails past the hole
+      if (b.collect && !b.inHole && !flying) {               // steer to the hole, easing off so the bag drops in instead of skipping over
+        const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds) || 1e-6; if (h > -0.03 && h < 0.16) { const sp = Math.min(1.75, 0.35 + 4.2 * l), k = 16, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (dx / l * sp - b.vc[0]) * k, fs = (ds / l * sp - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
+      }
+      if (b.stiff && !flying) b.stiff = Math.max(0, b.stiff - H * (b.sp < 0.7 ? 6 : 0.55));   // a rolling bag slumps as it slows
+      const damp = flying ? 0 : b.stiff ? 0.0008 : 0.012;               // fill shifting inside the bag soaks up energy
+      for (let i = 0; i < NP * 3; i += 3) {
+        v[i] += ax * H; v[i + 1] += ay * H; v[i + 2] += az * H;
+        if (damp) for (let d = 0; d < 3; d++) v[i + d] += (b.vc[d] - v[i + d]) * damp;
+        q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
+        p[i] += v[i] * H; p[i + 1] += v[i + 1] * H; p[i + 2] += v[i + 2] * H;
+      }
+      if (!flying && !b.inHole && b.landed) {           // most of the bag is over the hole: let it fold up and drop instead of hanging on the rim
+        const [x, s, h] = toBoard(...b.c), l = Math.hypot(x, s - B.holeS); b.over = l < w.holeR * 0.92 && h < 0.09 && b.sp < 1.6 ? (b.over || 0) + H : 0;
+        if (b.over > 0.05) { for (let i = 0; i < NP * 3; i += 3) { p[i] += -x * 6 * H * H * 60; p[i + 1] -= 9 * H * H; } b.sq = Math.max(0.55, (b.sq || 1) - H * 2.2); } else if (b.sq < 1) b.sq = Math.min(1, b.sq + H * 3);
+      } else if (b.sq < 1 && b.sunk) b.sq = 1;
+      if (!flying && b.landed && !b.inHole && !b.stiff) {    // cloth with nothing under it droops into the hole
+        const [cx, cs] = toBoard(...b.c); if (Math.hypot(cx, cs - B.holeS) < 0.19) for (let i = 0; i < NP * 3; i += 3) { const [x, s, h] = toBoard(p[i], p[i + 1], p[i + 2]); if (h < 0.06 && Math.hypot(x, s - B.holeS) < w.holeR * 0.92) p[i + 1] -= 9 * H * H; }
+      }
+      const sq = b.sq || 1;
+      for (let it = 0; it < 2; it++) for (const [a, c, rest, k] of LINKS) {
+        const i = a * 3, j = c * 3, dx = p[i] - p[j], dy = p[i + 1] - p[j + 1], dz = p[i + 2] - p[j + 2];
+        const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9, g = (l - rest * sq) / l * 0.5 * (b.stiff && k < 0.5 ? k + (0.8 - k) * b.stiff : k);
+        p[i] -= dx * g; p[i + 1] -= dy * g; p[i + 2] -= dz * g; p[j] += dx * g; p[j + 1] += dy * g; p[j + 2] += dz * g;
+      }
+    }
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j];
+      if ((a.ghost > w.t || b.ghost > w.t)) continue;
+      if (!(a.asleep && b.asleep) && !a.gone && !b.gone && !a.sunk && !b.sunk) collideBags(w, a, b);
+    }
+    for (const b of live) {
+      if (b.gone || b.sunk) continue;
+      if (b.inHole && (b.sink = (b.sink || 0) + H) > 0.55) { b.sunk = b.asleep = true; b.q.set(b.p); b.v.fill(0); b.vc = [0, 0, 0]; b.sp = 0; continue; }   // clears the hole for the next bag
+      if (b.asleep) { b.p.set(b.q); continue; }
+      collideStatic(w, b);
+      const v = b.v, p = b.p, q = b.q;
+      for (let i = 0; i < NP * 3; i++) { v[i] = (p[i] - q[i]) / H; if (v[i] > 14) v[i] = 14; else if (v[i] < -14) v[i] = -14; }
+      measure(b);
+      if (b.kill) { for (let i = 0; i < NP * 3; i++) v[i] = b.vc[i % 3] + (v[i] - b.vc[i % 3]) * (1 - b.kill); b.kill = 0; }   // the deck grabs the edge and eats some spin
+      if (b.touch) {                                       // the loaded back edge (or the low side of a cut) digs in
+        b.touch = false; const f = b.flip || 0, kx = b.kick || 0; for (let i = 0; i < NP * 3; i += 3) { v[i] += kx; v[i + 1] += f * (p[i + 2] - b.c[2]); v[i + 2] -= f * (p[i + 1] - b.c[1]); }
+      }
+      if (b.imp) { const [ix, iy, iz] = b.imp, sp = ix || iz ? 8 : 0; for (let i = 0; i < NP * 3; i += 3) { v[i] = ix - (p[i + 2] - b.c[2]) * sp; v[i + 1] = iy; v[i + 2] = iz + (p[i] - b.c[0]) * sp; } b.imp = null; measure(b); }
+      if (b.hop) { for (let i = 1; i < NP * 3; i += 3) v[i] += b.hop; b.hop = 0; }
+      if (b.power === 'boom' && !b.boomed && b.landT && w.t - b.landT > 0.15) { b.boomed = true; boom(w, b); w.events.push({ type: 'boom', bag: b, v: 6 }); }
+      if (!b.inHole) {
+        const [x, s, h] = toBoard(...b.c);
+        if (h < -0.03 && Math.abs(x) < B.W / 2 && s > 0.3 && s < B.L && b.landed) { b.inHole = true; w.events.push({ type: 'hole', bag: b, v: b.sp, clean: b.slid < 0.12 }); }
+        if (b.landed && b.at === undefined) { b.at = s; b.slid = 0; b.landT = w.t; }
+        if (b.landed) b.slid = Math.abs(s - b.at);
+      }
+      if (b.age > 0.3 && b.sp < 0.018 && (b.landed || b.ground || b.hit)) { b.still += H; if (b.still > 0.3) { b.asleep = true; b.q.set(b.p); b.v.fill(0); b.vc = [0, 0, 0]; b.sp = 0; } } else b.still = 0;
+      if (b.c[1] < -1 || Math.abs(b.c[0]) > 12) b.gone = true;
+    }
+  }
+
+  const settled = w => w.bags.every(b => b.asleep || b.gone || b.sunk);
+
+  /* Solve the release velocity that lands on deck point (x, s) at a given loft. */
+  function solve(from, tx, ts, loft, curve = 0, mass = 1) {
+    const [, gy, gz] = toWorld(0, ts, R), tan = Math.tan(loft), K = DRAG / Math.sqrt(mass);
+    let v = 9, vx = 0, out;
+    for (let it = 0; it < 14; it++) {
+      const fly = (sp, side) => {
+        let x = from[0], y = from[1], z = from[2], a = side, c = -sp * Math.cos(loft), b = sp * Math.sin(loft);
+        for (let i = 0; i < 1500; i++) {
+          const m = K * Math.hypot(a, b, c);
+          a += (-m * a + curve) * H; b += (-G - m * b) * H; c += -m * c * H; x += a * H; y += b * H; z += c * H;
+          if (b < 0 && y <= gy + (gz - z) * Math.tan(TH)) return [x, z, i * H];
+        }
+        return [x, z, 3];
+      };
+      const [x, z, T] = fly(v, vx), z2 = fly(v + 0.02, vx)[1];
+      const dv = (gz - z) / ((z2 - z) / 0.02 || -1);
+      v = Math.max(5, Math.min(16, v + Math.max(-2, Math.min(2, dv)))); vx += (tx - x) / T * 1.03;
+      out = T; if (Math.abs(gz - z) < 0.002 && Math.abs(tx - x) < 0.002) break;
+    }
+    return { vel: [vx, v * Math.sin(loft), -v * Math.cos(loft)], T: out };
+  }
+  function arc(from, vel, curve, T, count) {
+    const pts = []; let [x, y, z] = from, [a, b, c] = vel; const every = Math.max(1, Math.floor(T / H / count));
+    for (let i = 0; i * H < T; i++) {
+      if (i % every === 0) pts.push([x, y, z]);
+      const m = DRAG * Math.hypot(a, b, c); a += (-m * a + curve) * H; b += (-G - m * b) * H; c += -m * c * H; x += a * H; y += b * H; z += c * H;
+    }
+    return pts;
+  }
+  const points = b => b.inHole ? 3 : (b.landed && !b.ground && !b.gone) ? 1 : 0;
+  function boom(w, src) {
+    for (const b of w.bags) if (b !== src && !b.inHole && !b.gone) {
+      const dx = b.c[0] - src.c[0], dz = b.c[2] - src.c[2], l = Math.hypot(dx, dz) || 0.01;
+      if (l > 0.55) continue;
+      const f = 3.4 * (1 - l / 0.75); b.asleep = false; b.still = 0;
+      for (let i = 0; i < NP * 3; i += 3) { b.v[i] += dx / l * f; b.v[i + 1] += 1.5 * f / 2; b.v[i + 2] += dz / l * f; }
+      measure(b);
+    }
+  }
+  return { N, NP, H, B, R, MU, SIZE, world, clone, makeBag, launch, step, solve, arc, settled, toBoard, toWorld, points, boom, measure };
+})();
+if (typeof module !== 'undefined') module.exports = Phys;
