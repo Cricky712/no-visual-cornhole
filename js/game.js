@@ -37,7 +37,7 @@ try { if (localStorage.getItem(KEY) !== null) save.met = true; const o = JSON.pa
   for (const [id, was, now] of [['p-dusty', 'Dusty', 'Dotion'], ['p-cizzor', 'Air-mail Cizzor', 'Airmail Cizzor'], ['p-mei', 'Mei', 'Leelo']]) { const c = save.chars[id]; if (c && c.name === was) { c.name = now; c.at = Date.now(); } }
   const seen = new Set(), ok = id => !seen.has(id) && (!id.startsWith('p-') || Character.PRESETS.some(p => p.id === id) || save.chars[id] && !save.chars[id].gone), hole = [];
   const seats = [[0, 0], [0, 1], [1, 0], [1, 1]]; for (const [t, i] of seats) { const id = String(save.team[t][i] || 'p-'); if (ok(id)) seen.add(id); else hole.push([t, i]); }
-  const bench = ['p-dusty', 'p-blade', 'p-cizzor', 'p-cricky', 'p-hoshi', 'p-nahzty', 'p-kenji', 'p-mei', 'p-steve'].filter(id => !seen.has(id)); for (const [t, i] of hole) save.team[t][i] = bench.shift();
+  const bench = ['p-dusty', 'p-blade', 'p-cizzor', 'p-cricky', 'p-hoshi', 'p-nahzty', 'p-chloe', 'p-mei', 'p-steve'].filter(id => !seen.has(id)); for (const [t, i] of hole) save.team[t][i] = bench.shift();
 }
 let cloud = null;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };

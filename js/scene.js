@@ -172,35 +172,20 @@ const Arena = (() => {
   }
   const heldBag = cfg => { const m = bagMesh(cfg); drape(m, FLAT); return m; };
 
-  /* ---------- crowd: real figures photographed into an atlas, then drawn as hundreds of cards ---------- */
-  const CW = 128, CH = 224, KINDS = 16, POSES = [['sit', 1], ['sitlean', 0.4], ['stand', 1], ['clap', 0], ['clap', 0.185], ['party', 0.22]], VIEWS = [0, -0.95, 0.95], ROWS = POSES.length * VIEWS.length;
-  function crowdAtlas(R, env) {
-    const sc = new T.Scene(); sc.environment = env; sc.add(new T.HemisphereLight('#f2f6ff', '#4a4a58', 0.8)); const l = new T.DirectionalLight('#fff3e6', 2.6); l.position.set(-1.6, 4, -2.6); sc.add(l); const l2 = new T.DirectionalLight('#cfe0ff', 1.5); l2.position.set(2.5, 2.5, 2); sc.add(l2);
-    const cam = new T.OrthographicCamera(-0.62, 0.62, 2.17, 0, 0.1, 10); cam.position.set(0, 0, -4); cam.rotation.y = Math.PI; const W = CW * KINDS, H = CH * ROWS;
-    const cell = new T.WebGLRenderTarget(CW * 2, CH * 2, { type: T.HalfFloatType, samples: 4 }), rt = new T.WebGLRenderTarget(W, H, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: false });
-    // film-style tone curve while copying each figure into the atlas
-    const qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), qm = new T.ShaderMaterial({ uniforms: { t: { value: cell.texture } }, depthTest: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 u; void main(){ vec4 c = texture2D(t, u); vec3 k = c.rgb / max(c.a, 0.001); gl_FragColor = vec4(pow(clamp(k, 0.0, 1.0), vec3(0.4545)) * c.a, c.a); }' }); qs.add(new T.Mesh(new T.PlaneGeometry(2, 2), qm));
-    const sk = ['#e8c3a6', '#d5a07a', '#a9714c', '#7a4a32', '#5b3727', '#e3b394', '#c98d63', '#8a573b'], cl = ['#1459d9', '#f2f4f8', '#2b3140', '#8fb7e8', '#f2f4f8', '#16356f', '#7d8794', '#1459d9', '#5f7f56', '#c9d3e2', '#8a3b3b', '#1b1e25', '#4f79b8', '#d9c9a8', '#1459d9', '#f2f4f8'], hc = ['#1a1210', '#3a2417', '#6b4527', '#a8834e', '#8f8a84', '#120d0b', '#5a3320'];
-    const old = [R.getRenderTarget(), R.toneMapping, R.autoClear, R.getClearAlpha(), R.shadowMap.enabled], cc = new T.Color(); R.getClearColor(cc); R.setScissorTest(false); R.setClearColor('#000', 0); R.shadowMap.enabled = false; R.autoClear = false; R.setRenderTarget(rt); R.clear();
-    for (let i = 0; i < KINDS; i++) {
-      const a = Character.build({ sex: i % 2, faceType: (i * 5 + (i >> 2)) % 6, eyes: i % 3, mood: i % 5 === 1 ? 1 : 0, skin: sk[(i * 3) % 8], hair: [2, 4, 3, 5, 1, 7, 2, 4, 0, 5, 3, 6, 2, 7, 1, 4][i], hairColor: hc[(i * 5 + 1) % 7], beard: i % 2 ? 0 : [0, 2, 1, 0, 3, 1, 4, 2][i >> 1], hat: [1, 0, 0, 0, 2, 0, 0, 0, 1, 5, 0, 0, 3, 0, 0, 0][i], hatColor: ['#1459d9', '#f2f4f8', '#22304f'][i % 3], glasses: i === 3 || i === 10 || i === 13 ? 1 : 0, shirt: cl[i], trim: cl[(i * 5 + 3) % 16], plain: 1 + (i * 7) % 5, pants: ['#2c3f63', '#23262e', '#5b5546', '#3a5078'][i % 4], legs: 1, shoes: ['#e9e6df', '#2b2d33', '#8a6a4c'][i % 3], build: [1, 0.92, 1.2, 1, 0.95, 1.1, 1.3, 0.9, 1.12, 1, 0.95, 1.05, 1.22, 1.15, 1, 0.94][i], height: 0.95 + ((i * 7) % 10) / 100, move: 3, name: '', number: '' }, { tex: 512 });
-      sc.add(a);
-      POSES.forEach(([p, t], r) => { a.userData.t = t; Character.pose(a, p, 10); a.userData.t = t; Character.pose(a, p, 0.0001); VIEWS.forEach((v, q) => { a.rotation.y = v; R.setRenderTarget(cell); R.clear(); R.render(sc, cam); rt.viewport.set(i * CW, (r * VIEWS.length + q) * CH, CW, CH); R.setRenderTarget(rt); R.render(qs, qc); }); }); Character.dispose(a);
-    }
-    rt.viewport.set(0, 0, W, H); R.setRenderTarget(old[0]); R.toneMapping = old[1]; R.autoClear = old[2]; R.setClearColor(cc, old[3]); R.shadowMap.enabled = old[4]; R.setScissorTest(true); cell.dispose(); qm.dispose(); rt.texture.anisotropy = 4; return rt.texture;
-  }
-  function crowdMesh(seats, map) {                            // seats: x, y, z, facing x, facing z, may sit
-    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-0.62, 0, 0, 0.62, 0, 0, 0.62, 2.17, 0, -0.62, 2.17, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('uv', new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
-    const recent = []; g.setAttribute('seat', new T.InstancedBufferAttribute(new Float32Array(seats.flatMap(q => q.slice(0, 3))), 3)); g.setAttribute('look', new T.InstancedBufferAttribute(new Float32Array(seats.flatMap(() => { let k, c = 0; do k = Math.random() * KINDS | 0; while (recent.includes(k) && c++ < 40); recent.push(k); if (recent.length > 9) recent.shift(); return [k, Math.random() * 6.28, 0.7 + Math.random() * 0.07, 0.82 + Math.random() * 0.3]; })), 4)); g.setAttribute('face', new T.InstancedBufferAttribute(new Float32Array(seats.flatMap(q => [q[3], q[4], q[5] && Math.random() < 0.72 ? 1 : 0])), 3)); g.instanceCount = seats.length;
+  /* ---------- crowd: drawn fans on cards, six across and four down in people/crowd.webp ---------- */
+  const FANS = 24;
+  function crowdMesh(seats, map) {                            // seats: x, y, z
+    const g = new T.InstancedBufferGeometry(), h = 1.5, w = h * 256 / 288; g.setAttribute('position', new T.BufferAttribute(new Float32Array([-w / 2, 0, 0, w / 2, 0, 0, w / 2, h, 0, -w / 2, h, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('uv', new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+    const recent = [], look = seats.flatMap(() => { let k, c = 0; do k = Math.random() * FANS | 0; while (recent.some(q => q % 12 === k % 12) && c++ < 60); recent.push(k); if (recent.length > 8) recent.shift(); return [k, Math.random() * 6.28, 0.94 + Math.random() * 0.1, 0.94 + Math.random() * 0.12]; });
+    g.setAttribute('seat', new T.InstancedBufferAttribute(new Float32Array(seats.flatMap(q => q.slice(0, 3))), 3)); g.setAttribute('look', new T.InstancedBufferAttribute(new Float32Array(look), 4)); g.instanceCount = seats.length;
     const m = new T.ShaderMaterial({ uniforms: { map: { value: map }, time: { value: 0 }, cheer: { value: 0 }, light: { value: 0.5 }, tint: { value: new T.Color('#fff') }, haze: { value: new T.Color('#8fcbff') } }, side: T.DoubleSide, alphaToCoverage: true,
-      vertexShader: `attribute vec3 seat, face; attribute vec4 look; uniform float time, cheer; varying vec2 vUv; varying float vL; varying float vD; varying float vH;
-        void main(){ float beat = sin(time * (7.5 + look.x * 0.22) + look.y * 3.0); float on = step(0.3 + 0.7 * fract(look.y * 7.3), cheer * 1.15 + 0.001); float mood = fract(look.y * 3.7 + floor(time * 0.22 + look.y) * 0.37);
-          float pose = on > 0.5 ? (fract(look.y * 5.1) > 0.4 ? 5.0 : (beat > 0.0 ? 3.0 : 4.0)) : face.z > 0.5 ? (mood > 0.62 ? 1.0 : 0.0) : (mood > 0.86 ? (beat > 0.0 ? 3.0 : 4.0) : 2.0);
-          vec3 c = (modelMatrix * vec4(seat, 1.0)).xyz; vec3 f = normalize(mat3(modelMatrix) * vec3(face.x, 0.0, face.y)); c.y += on * max(0.0, beat) * 0.09; vec3 d = cameraPosition - c; d.y = 0.0; d = normalize(d);
-          float a = atan(f.z * d.x - f.x * d.z, dot(f, d)); float v = abs(a) < 0.45 ? 0.0 : (a > 0.0 ? 1.0 : 2.0); vec3 r = vec3(d.z, 0.0, -d.x); float sway = sin(time * 0.9 + look.y * 5.0) * 0.012 * position.y;
-          vUv = vec2((look.x + 0.012 + uv.x * 0.976) / ${KINDS}.0, (pose * 3.0 + v + 0.006 + uv.y * 0.988) / ${ROWS}.0); vec3 w = c + (r * (position.x + sway) + vec3(0.0, position.y, 0.0)) * look.z; vL = look.w; vH = position.y; vec4 mv = viewMatrix * vec4(w, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+      vertexShader: `attribute vec3 seat; attribute vec4 look; uniform float time, cheer; varying vec2 vUv; varying float vL, vD, vH;
+        void main(){ float on = step(0.12 + 0.6 * fract(look.y * 7.3), cheer * 1.15 + 0.001); float mood = step(0.72, fract(look.y * 3.7 + floor(time * 0.25 + look.y) * 0.37)); float go = max(on, mood * 0.4);
+          float t = time * (7.0 + fract(look.y * 2.9) * 2.0) + look.y * 3.0, b = abs(sin(t)), sq = 1.0 + go * (b - 0.5) * 0.09 + sin(time * 1.6 + look.y * 5.0) * 0.008; vec3 c = (modelMatrix * vec4(seat, 1.0)).xyz; c.y += go * b * 0.17;
+          vec3 d = cameraPosition - c; d.y = 0.0; d = normalize(d); vec3 r = vec3(d.z, 0.0, -d.x); float a = (sin(time * 0.9 + look.y * 5.0) * 0.02 + go * sin(t) * 0.07); vec2 p = vec2(position.x * (2.0 - sq), position.y * sq); p = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+          float k = floor(look.x + 0.5); vUv = vec2((mod(k, 6.0) + 0.004 + uv.x * 0.992) / 6.0, 1.0 - (floor(k / 6.0) + 1.0 - (0.004 + uv.y * 0.992)) / 4.0); vec3 w = c + (r * p.x + vec3(0.0, p.y, 0.0)) * look.z; vL = look.w; vH = position.y; vec4 mv = viewMatrix * vec4(w, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D map; uniform float light; uniform vec3 tint, haze; varying vec2 vUv; varying float vL, vD, vH;
-        void main(){ vec4 c = texture2D(map, vUv); float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.05) discard; vec3 k = c.rgb / max(c.a, 0.05); k *= light * vL * mix(vec3(1.0), tint, 0.25) * mix(0.72, 1.0, smoothstep(0.0, 0.9, vH)); k = mix(k, haze, clamp((vD - 7.0) / 40.0, 0.0, 0.4)); gl_FragColor = vec4(k, a); }` });
+        void main(){ vec4 c = texture2D(map, vUv); float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.05) discard; vec3 k = c.rgb / max(c.a, 0.05); k *= light * vL * mix(vec3(1.0), tint, 0.2) * mix(0.82, 1.0, smoothstep(0.0, 0.5, vH)); k = mix(k, haze, clamp((vD - 7.0) / 40.0, 0.0, 0.4)); gl_FragColor = vec4(k, a); }` });
     const o = new T.Mesh(g, m); o.frustumCulled = false; return o;
   }
   function studio(R) {                                       // soft arena lights, used for reflections and fill
@@ -228,7 +213,7 @@ const Arena = (() => {
     for (const s of [-1, 1]) { const w = add(A, new T.PlaneGeometry(17.4, 0.95), S.led, s * 3.72, 0.475, 0, false); w.rotation.y = -s * Math.PI / 2; add(A, new T.BoxGeometry(0.1, 0.97, 17.4), box, s * 3.79, 0.48, 0, false); const e = add(A, new T.PlaneGeometry(7.4, 0.95), S.led2, 0, 0.475, s * 8.2, false); e.rotation.y = s > 0 ? Math.PI : 0; add(A, new T.BoxGeometry(7.6, 0.97, 0.1), box, 0, 0.48, s * 8.27, false); }
     // stands: seven rows each side, plus a covered lounge at each end
     const step = S.rStep = std({ color: '#141c30' }), lip = std({ color: '#ffffff' }), seats = []; seed = 31;
-    for (const s of [-1, 1]) for (let r = 0; r < 7; r++) { const x = 4.55 + r * 0.85, y = 0.28 + r * 0.42; add(A, new T.BoxGeometry(0.85, y, 19), step, s * x, y / 2, 0, false); add(A, new T.BoxGeometry(0.04, 0.05, 19), lip, s * (x - 0.42), y, 0, false); for (let z = -9.1; z <= 9.1; z += 0.62) if (rnd() > 0.06 && Math.abs(Math.abs(z) - 4.6) > 0.35) seats.push([s * (x + 0.12 + rnd() * 0.1), y, z + (rnd() - 0.5) * 0.2, -s, 0, 1]); }
+    for (const s of [-1, 1]) for (let r = 0; r < 7; r++) { const x = 4.55 + r * 0.85, y = 0.28 + r * 0.42; add(A, new T.BoxGeometry(0.85, y, 19), step, s * x, y / 2, 0, false); add(A, new T.BoxGeometry(0.04, 0.05, 19), lip, s * (x - 0.42), y, 0, false); for (let z = -9.1; z <= 9.1; z += 0.86) if (rnd() > 0.05 && Math.abs(Math.abs(z) - 4.6) > 0.35) seats.push([s * (x + 0.12 + rnd() * 0.1), y, z + (rnd() - 0.5) * 0.2, -s, 0, 1]); }
     S.rBack = std({ color: '#0d0e11', side: T.BackSide }); S.sign = std({ roughness: 0.8 }); const tarp = S.tarp = std({ color: '#fff', side: T.DoubleSide, roughness: 1 }), pole = std({ color: '#ffffff' });
     for (const s of [-1, 1]) for (const c of [-1, 1]) {
       const g = new T.Group(); g.position.set(c * 2.35, 0, s * 10.9); if (s > 0) g.rotation.y = Math.PI; A.add(g);   // tent faces the court
@@ -236,8 +221,8 @@ const Arena = (() => {
       for (const x of [-2.2, 2.2]) for (const z of [-2.2, 2.2]) add(g, new T.CylinderGeometry(0.035, 0.035, 2.6, 8), pole, x, 1.3, z, false);
       add(g, new T.BoxGeometry(3.6, 0.95, 0.4), box, 0, 0.48, 0.9, false); add(g, new T.PlaneGeometry(4.5, 2.6), box, 0, 1.3, -2.2, false);
     }
-    for (const s of [-1, 1]) for (let x = -4; x <= 4; x += 0.58) if (rnd() > 0.18) seats.push([x + (rnd() - 0.5) * 0.2, 0.5, s * (9.1 + rnd() * 0.5), 0, -s, 0]);
-    S.crowd = crowdMesh(seats, Character.picture('crowd.webp', t => { t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 2; }) || crowdAtlas(R, S.env)); A.add(S.crowd);
+    for (const s of [-1, 1]) for (let x = -4; x <= 4; x += 0.86) if (rnd() > 0.1) seats.push([x + (rnd() - 0.5) * 0.2, 0.5, s * (9.1 + rnd() * 0.5), 0, -s, 0]);
+    S.crowd = crowdMesh(seats, Character.picture('crowd.webp', t => { t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; })); A.add(S.crowd);
     // walls, screens, rig
     const wall = S.rWall = new T.MeshBasicMaterial({ side: T.BackSide, fog: false }); add(A, new T.BoxGeometry(27, 13, 34), wall, 0, 6.4, 0, false);
     S.scr = cv(1024, 512, () => {}); S.scrTex = tex(S.scr); const sm = new T.MeshBasicMaterial({ map: S.scrTex, toneMapped: false, fog: false });
