@@ -93,7 +93,7 @@ const Phys = (() => {
 
   function collideStatic(w, b) {
     const p = b.p, q = b.q, W2 = B.W / 2, face = (b.up > 0) === b.stickDown;
-    const mu = b.collect ? 0.12 : b.ahead && !b.inHole && b === w.bags[w.bags.length - 1] ? Math.max(b.mu || 0, w.t - b.leanT < 0.05 && !b.ahead.inHole ? LEAN : SPENT) : (b.mu || (face ? MU.stick : MU.slick)) * (w.t < b.tow && b.mu < 2 ? DRAG_MU : 1);
+    const mu = b.collect ? 0.12 : b.ahead && !b.inHole && b === w.bags[w.bags.length - 1] ? Math.max(b.mu || 0, w.t - b.leanT < 0.05 && !b.ahead.inHole ? (b.drive ? 0.31 : LEAN) : b.drive ? 0.6 : SPENT) : (b.mu || (face ? MU.stick : MU.slick)) * (w.t < b.tow && b.mu < 2 ? DRAG_MU : 1);
     for (let k = 0; k < NP * 3; k += 3) {
       if (p[k + 1] < R) {
         if (!b.ground && !b.inHole) { b.ground = true; w.events.push({ type: 'ground', bag: b, v: b.sp }); }
@@ -109,7 +109,7 @@ const Phys = (() => {
         const hx = x, hs = s - B.holeS, rd = Math.hypot(hx, hs);
         if (rd >= w.holeR) {
           n[0] = 0; n[1] = B.cos; n[2] = B.sin;
-          if (!b.landed) { b.landed = true; if (b.grab) b.kill = b.grab; b.touch = !!(b.flip || b.kick || b.veer); w.events.push({ type: 'land', bag: b, v: b.sp }); }
+          if (!b.landed) { b.landed = true; if (b.grab) b.kill = b.grab; b.touch = !!(b.flip || b.kick || b.veer || b.drive); w.events.push({ type: 'land', bag: b, v: b.sp }); }
           contact(b, k, R - h, mu);
         } else {                                           // rounded rim of the hole
           const dr = rd - w.holeR, l = Math.hypot(dr, h);
@@ -191,7 +191,8 @@ const Phys = (() => {
     if (touched && rl && rl.hopped && !rl.sat) { rl.over2 = w.t; }
     if (touched && plow) { po.pace = pw.sp; po.paceT = w.t; po.lead = pw; if (plain(pw)) { pw.leanT = w.t; pw.ahead = po; } }
     if (touched && plow && !po.shoved && po !== w.bags[w.bags.length - 1]) {   // one bag rides along; each one after that is a lot more to push
-      const m = w.bags[w.bags.length - 1]; po.shoved = true; po.plow = 2; po.mu = Math.min(po.mu || 0.42, 0.42);   /* once it is moving, a parked bag loses its grip */ po.asleep = false; po.still = 0; m.n = (m.n || 0) + 1;
+      const m = w.bags[w.bags.length - 1]; po.shoved = true; po.plow = 2; po.mu = Math.min(po.mu || 0.42, 0.42);   /* once it is moving, a parked bag loses its grip */ po.asleep = false; po.still = 0; m.n = (m.n || 0) + 1; if (m.drive && m.n === 1) m.gate = Math.sqrt(HOT * HOT + DEC * Math.max(0, B.holeS - toBoard(...m.c)[1]));   // the hit takes the extra speed out of it
+     
       if (m.n > 1 && !m.greased) for (const q of w.bags) if (!q.inHole && (q === m || q.shoved && q !== po)) { for (let i = 0; i < NP * 3; i++) q.v[i] *= TWO; for (let i = 0; i < NP * 3; i++) q.q[i] = q.p[i] - (q.p[i] - q.q[i]) * TWO; measure(q); }
     }
     if (touched) {                                         // near the hole: a touched bag is shoved clear, unless it hangs over the hole and an airmail lands on it
@@ -213,7 +214,7 @@ const Phys = (() => {
   }
 
   // A plain slide that pushes a bag spends itself doing it: the bag ahead takes the ride and the thrown one stops close behind it.
-  const LEAN = 0.45, SPENT = 1.15, plain = q => q.plow === 1 && !q.power && !q.greased;
+  const HOT = 0.9, DEC = 9.5, LEAN = 0.45, SPENT = 1.15, plain = q => q.plow === 1 && !q.power && !q.greased;
   function step(w) {
     w.t += H;
     const live = w.bags;
@@ -242,7 +243,7 @@ const Phys = (() => {
       }
       if (b.power === 'push' && !b.collect && b.landed && !b.inHole) { const [x, s, h] = toBoard(...b.c); if (h < 0.1 && s > B.holeS - 0.42 && Math.abs(x) < 0.17) b.collect = w.t; }   // never sails past the hole
       const easy = w.bags[w.bags.length - 1], hard = plain(easy);
-      if ((b.shoved || b.plow === 1 && b.n && !hard) && !b.keep && !b.collect && !b.inHole && !flying && b.sp > 0.22) {   // a push that is still moving when it reaches the hole falls in: the rim gives way and the bags line up with it
+      if ((b.shoved || b.plow === 1 && b.n && (!hard || b.drive)) && !b.keep && !b.collect && !b.inHole && !flying && b.sp > 0.22) {   // a push that is still moving when it reaches the hole falls in: the rim gives way and the bags line up with it
         const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds) || 1e-6, mv = easy.n || 1;
         if (h > -0.03 && h < 0.09 && l < (hard ? 0.2 : 0.26) && Math.abs(x) < (hard ? 0.11 : 0.17) && b.sp < 2.3) { const sp = Math.min(1.35, 0.4 + 4.4 * l), k = mv > 1 ? 7 : 12, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (dx / l * sp - b.vc[0]) * k, fs = (ds / l * sp - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
       }
@@ -312,8 +313,10 @@ const Phys = (() => {
       if (b.kill) { for (let i = 0; i < NP * 3; i++) v[i] = b.vc[i % 3] + (v[i] - b.vc[i % 3]) * (1 - b.kill); b.kill = 0; }   // the deck grabs the edge and eats some spin
       if (b.touch) {                                       // the loaded back edge (or the low side of a cut) digs in
         if (b.veer) { const vs = b.vc[1] * B.sin - b.vc[2] * B.cos, dv = vs * b.veer; for (let i = 0; i < NP * 3; i += 3) v[i] += dv; }   // an angled slide turns across the board as it lands
+        if (b.drive) { const vs = b.vc[1] * B.sin - b.vc[2] * B.cos, dv = vs * 0.3 * b.drive; for (let i = 0; i < NP * 3; i += 3) { v[i] += b.vc[0] * 0.3 * b.drive; v[i + 1] += dv * B.sin; v[i + 2] -= dv * B.cos; } }   // thrown over 100: it drives through whatever is in front of it
         b.touch = false; const f = b.flip || 0, kx = b.kick || 0; for (let i = 0; i < NP * 3; i += 3) { v[i] += kx; v[i + 1] += f * (p[i + 2] - b.c[2]); v[i + 2] -= f * (p[i + 1] - b.c[1]); }
       }
+      if (b.gate && w.t - b.landT > 0.03) { const f = Math.min(2.2, b.gate / Math.max(0.3, b.sp)); for (let i = 0; i < NP * 3; i++) v[i] *= f; b.gate = 0; measure(b); if (b.ahead) b.ahead.pace = b.sp; }   // a drive settles to the speed that carries both bags to the hole
       if (b.imp) { const [ix, iy, iz] = b.imp, sp = ix || iz ? 8 : 0; for (let i = 0; i < NP * 3; i += 3) { v[i] = ix - (p[i + 2] - b.c[2]) * sp; v[i + 1] = iy; v[i + 2] = iz + (p[i] - b.c[0]) * sp; } b.imp = null; measure(b); }
       if (b.hop) { for (let i = 1; i < NP * 3; i += 3) v[i] += b.hop; b.hop = 0; }
       if (b.power === 'boom' && !b.boomed && b.landT && w.t - b.landT > 0.15) { b.boomed = true; boom(w, b); w.events.push({ type: 'boom', bag: b, v: 6 }); }
