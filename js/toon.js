@@ -16,9 +16,19 @@ const Toon = (() => {
   #ifdef TOON_BAG
     b1 = smoothstep(0.28, 0.58, lit); b2 = smoothstep(0.55, 0.98, lit); band = mix(mix(vec3(0.42, 0.42, 0.52), vec3(0.76, 0.76, 0.83), b1), vec3(1.06, 1.05, 1.02), b2);
   #endif
-    vec3 rich = max(mix(vec3(aL), alb, 1.16), 0.0); outgoingLight = rich * band + totalEmissiveRadiance;
   #ifdef TOON_RIM
-    float edge = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0); outgoingLight += rich * 0.22 * smoothstep(0.62, 0.68, edge) * b1;
+    { float g1 = smoothstep(0.16, 0.6, lit), g2 = smoothstep(0.5, 1.0, lit); band = mix(mix(vec3(0.60, 0.61, 0.76), vec3(0.86, 0.87, 0.94), g1), vec3(1.04, 1.03, 1.01), g2);   // brushed shading, dark to light without a hard line
+    #ifdef TOON_SKIN
+      band = mix(mix(vec3(0.74, 0.56, 0.50), vec3(0.94, 0.84, 0.78), g1), vec3(1.05, 1.03, 1.0), g2);
+    #endif
+    }
+    vec3 rich = max(mix(vec3(aL), alb, 1.05), 0.0);
+  #else
+    vec3 rich = max(mix(vec3(aL), alb, 1.16), 0.0);
+  #endif
+    outgoingLight = rich * band + totalEmissiveRadiance;
+  #ifdef TOON_RIM
+    float edge = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0); outgoingLight += rich * 0.16 * smoothstep(0.55, 0.8, edge) * b1;
   #endif
   #ifdef TOON_SHINE
     outgoingLight += vec3(0.32) * smoothstep(0.16, 0.2, dot(totalSpecular, LW));

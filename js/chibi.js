@@ -2,8 +2,8 @@
    Sizes are in meters, with the origin at the middle of the skull. Faces look toward -z. */
 const Chibi = (() => {
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI, S = Math.sin, C = Math.cos;
-  const RX = 0.1115, UP = 0.126, DN = 0.156, RZ = 0.118;
-  const EX = 0.0515, EY = -0.038, NY = -0.071, MY = -0.101, SPAN = 0.28, TOPY = 0.12;
+  const RX = 0.1115, UP = 0.126, DN = 0.165, RZ = 0.118;
+  const EX = 0.0565, EY = -0.03, NY = -0.066, MY = -0.1, SPAN = 0.29, TOPY = 0.122;
   const FACES = [[1, 1, 1], [1.04, 0.86, 0.97], [0.96, 1.12, 1.03], [1.03, 0.78, 1.02], [1.06, 0.95, 0.95], [1.08, 0.72, 0.96]];   // width, jaw taper, chin length
   const shapeOf = cfg => { const [w, j, c] = FACES[cfg.faceType || 0]; return { w: w * (cfg.sex ? 0.98 : 1), j: j * (cfg.sex ? 0.17 : 0.1), c }; };
   const bump = (x, y, cx, cy, w, h) => Math.exp(-(((x - cx) / w) ** 2 + ((y - cy) / h) ** 2));
@@ -29,43 +29,47 @@ const Chibi = (() => {
   const css = (c, k = 1) => '#' + Character.shade(c, k).getHexString();
   function draw(cfg, look, N, photo) {
     const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), k = N / SPAN; g.fillStyle = cfg.skin; g.fillRect(0, 0, N, N); g.setTransform(k, 0, 0, -k, N / 2, TOPY * k); g.lineCap = g.lineJoin = 'round';   // now drawing in meters, y up
-    const hair = cfg.hair ? cfg.hairColor : '#3a2417', dark = '#1d1626', warm = css(cfg.skin, 0.72), fem = !!cfg.sex, W = fem ? 0.0268 : 0.0268, H = fem ? 0.0305 : 0.0242;
+    const hair = cfg.hair ? cfg.hairColor : '#3a2417', dark = '#1d1626', warm = css(cfg.skin, 0.72), fem = !!cfg.sex, W = fem ? 0.0295 : 0.0325, H = fem ? 0.031 : 0.0262;
     if (photo) { g.save(); g.scale(1, -1); const o = document.createElement('canvas'); o.width = o.height = 256; const q = o.getContext('2d'); q.drawImage(photo, 0, 0, 256, 256); q.globalCompositeOperation = 'destination-in'; const r = q.createRadialGradient(128, 128, 84, 128, 128, 126); r.addColorStop(0, '#000'); r.addColorStop(1, 'transparent'); q.fillStyle = r; q.fillRect(0, 0, 256, 256); g.drawImage(o, -0.108, -0.078, 0.216, 0.216); g.restore(); return c; }
     for (const s of [-1, 1]) { const q = g.createRadialGradient(s * 0.074, -0.079, 0, s * 0.074, -0.079, 0.026); q.addColorStop(0, fem ? 'rgba(255,96,96,.36)' : 'rgba(255,96,80,.22)'); q.addColorStop(1, 'rgba(255,96,96,0)'); g.fillStyle = q; g.fillRect(s * 0.076 - 0.034, -0.113, 0.068, 0.068); }
+    { const q = g.createRadialGradient(0, 0.03, 0.01, 0, 0.0, 0.135); q.addColorStop(0, 'rgba(255,232,196,.42)'); q.addColorStop(0.55, 'rgba(255,222,180,.14)'); q.addColorStop(0.78, 'rgba(200,100,50,0)'); q.addColorStop(1, 'rgba(170,80,35,.2)'); g.fillStyle = q; g.fillRect(-0.14, -0.16, 0.28, 0.28); }   // brighter in the middle, warmer toward the edges
     // beard
     if (cfg.beard) {
-      g.fillStyle = css(hair, 0.92); g.save(); g.translate(0, -0.008); if (cfg.beard === 1) g.globalAlpha = 0.18;
+      g.fillStyle = css(hair, 0.92); g.save(); g.translate(0, -0.0045); if (cfg.beard === 1) g.globalAlpha = 0.18;
       if (cfg.beard < 3) { g.beginPath(); g.moveTo(-0.15, -0.02); g.bezierCurveTo(-0.112, -0.045, -0.094, -0.08, -0.06, -0.081); g.bezierCurveTo(-0.036, -0.081, -0.028, -0.0765, 0, -0.078); g.bezierCurveTo(0.028, -0.0765, 0.036, -0.081, 0.06, -0.081); g.bezierCurveTo(0.094, -0.08, 0.112, -0.045, 0.15, -0.02); g.lineTo(0.15, -0.17); g.lineTo(-0.15, -0.17); g.fill(); }
-      if (cfg.beard === 3) { g.beginPath(); g.ellipse(0, -0.121, 0.017, 0.0135, 0, 0, 7); g.fill(); }
+      if (cfg.beard === 3) { g.beginPath(); g.ellipse(0, -0.141, 0.018, 0.014, 0, 0, 7); g.fill(); }
       if (cfg.beard === 3 || cfg.beard === 4) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -0.0775); g.bezierCurveTo(s * 0.014, -0.0735, s * 0.027, -0.079, s * 0.036, -0.0905); g.bezierCurveTo(s * 0.023, -0.0885, s * 0.011, -0.088, 0, -0.0865); g.fill(); }
       if (cfg.beard === 6) {                                    // thin moustache and a patch under the lip, hair by hair
         g.strokeStyle = css(hair, 1); g.lineWidth = 0.0011; for (let i = 0; i < 46; i++) { const u = i / 45 * 2 - 1, x = u * 0.038, y = -0.0735 - Math.abs(u) ** 1.7 * 0.0105 + ((i * 7) % 5) * 0.0004, k = Math.abs(u) < 0.06 ? 0 : 1; g.globalAlpha = k * (0.6 + ((i * 5) % 4) * 0.12); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sign(u) * 0.0032, y - 0.0058); g.stroke(); }
-        for (let i = 0; i < 30; i++) { const x = (i / 29 - 0.5) * 0.03, y = -0.1245 - ((i * 13) % 7) * 0.0009; g.globalAlpha = 0.42 + ((i * 5) % 4) * 0.12; g.beginPath(); g.moveTo(x, y); g.lineTo(x * 0.92, y - 0.006); g.stroke(); }
+        for (let i = 0; i < 44; i++) { const x = (i / 43 - 0.5) * 0.066, y = -0.139 + x * x * 9 - ((i * 13) % 7) * 0.0008; g.globalAlpha = 0.5 + ((i * 5) % 4) * 0.12; g.beginPath(); g.moveTo(x, y); g.lineTo(x * 0.9, y - 0.0085); g.stroke(); }
       }
-      if (cfg.beard === 5) { g.strokeStyle = css(hair, 1); g.lineWidth = 0.0011; for (let i = 0; i < 26; i++) { const x = (i / 25 - 0.5) * 0.034 + ((i * 7) % 5 - 2) * 0.0005, y = -0.1245 - ((i * 13) % 7) * 0.0009 - Math.abs(x) * 0.05; g.globalAlpha = 0.45 + ((i * 5) % 4) * 0.12; g.beginPath(); g.moveTo(x, y); g.lineTo(x * 0.93, y - 0.0065); g.stroke(); } }
+      if (cfg.beard === 5) { g.strokeStyle = css(hair, 1); g.lineWidth = 0.0011; for (let i = 0; i < 26; i++) { const x = (i / 25 - 0.5) * 0.034 + ((i * 7) % 5 - 2) * 0.0005, y = -0.137 - ((i * 13) % 7) * 0.0009 + x * x * 8; g.globalAlpha = 0.45 + ((i * 5) % 4) * 0.12; g.beginPath(); g.moveTo(x, y); g.lineTo(x * 0.93, y - 0.0065); g.stroke(); } }
       g.restore();
     }
     // mouth
     const grin = cfg.mood === 4 && look !== 'sad' && look !== 'smile', my = grin ? MY + 0.003 : cfg.beard >= 2 && cfg.beard < 5 ? MY - 0.0035 : MY, open = look === 'smile' ? 1.3 : look === 'sad' ? 0 : cfg.mood === 0 && look !== 'aim' ? 0.85 : 0, lip = cfg.beard === 2 ? '#2a1016' : css(cfg.skin, 0.45); g.lineWidth = 0.0021; g.strokeStyle = lip;
-    if (grin) { const w = 0.031, h = 0.0165; g.beginPath(); g.moveTo(-w, my + 0.0055); g.quadraticCurveTo(0, my - 0.0005, w, my + 0.0055); g.bezierCurveTo(w * 0.9, my - h * 0.55, w * 0.5, my - h, 0, my - h); g.bezierCurveTo(-w * 0.5, my - h, -w * 0.9, my - h * 0.55, -w, my + 0.0055); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 0.0019; g.stroke(); g.lineWidth = 0.0006; g.globalAlpha = 0.28; g.beginPath(); g.moveTo(-w * 0.86, my - 0.0025); g.quadraticCurveTo(0, my - 0.0075, w * 0.86, my - 0.0025); g.stroke(); g.globalAlpha = 1; }
+    if (grin) { const w = 0.0395, h = 0.0235; g.beginPath(); g.moveTo(-w, my + 0.0055); g.quadraticCurveTo(0, my - 0.0005, w, my + 0.0055); g.bezierCurveTo(w * 0.9, my - h * 0.55, w * 0.5, my - h, 0, my - h); g.bezierCurveTo(-w * 0.5, my - h, -w * 0.9, my - h * 0.55, -w, my + 0.0055); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(120,130,170,.28)'; g.fillRect(-w, my - h, w * 2, h * 0.42); g.restore(); g.lineWidth = 0.0024; g.stroke(); g.lineWidth = 0.0009; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(-w * 0.84, my - 0.0045); g.quadraticCurveTo(0, my - 0.0115, w * 0.84, my - 0.0045); g.stroke(); g.globalAlpha = 0.5; g.lineWidth = 0.0018; g.beginPath(); g.moveTo(-0.007, my - h - 0.0065); g.quadraticCurveTo(0, my - h - 0.0085, 0.007, my - h - 0.0065); g.stroke(); g.globalAlpha = 1; }
     else if (open) { const w = 0.0235 * (0.8 + open * 0.2), h = 0.0155 * open; g.beginPath(); g.moveTo(-w, my + 0.0035); g.quadraticCurveTo(0, my - 0.0005, w, my + 0.0035); g.bezierCurveTo(w * 0.86, my - h * 0.7, w * 0.5, my - h, 0, my - h); g.bezierCurveTo(-w * 0.5, my - h, -w * 0.86, my - h * 0.7, -w, my + 0.0035); g.closePath(); g.save(); g.fillStyle = '#6d1f26'; g.fill(); g.clip(); g.fillStyle = '#e2727a'; g.beginPath(); g.ellipse(0, my - h * 1.05, w * 0.66, h * 0.5, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(-w * 0.72, my - 0.0012, w * 1.44, 0.0036); g.restore(); g.lineWidth = 0.0012; g.stroke(); }
     else { g.beginPath(); if (look === 'sad') { g.moveTo(-0.012, my - 0.005); g.quadraticCurveTo(0, my + 0.004, 0.012, my - 0.005); } else if (cfg.mood === 2) { g.moveTo(-0.014, my - 0.001); g.quadraticCurveTo(0.004, my - 0.007, 0.017, my + 0.005); } else { { const w = cfg.mood === 3 ? 0.024 : 0.0165; g.moveTo(-w, my + 0.0015); g.quadraticCurveTo(0, my - 0.0055, w, my + 0.0015); } } g.stroke(); }
     // eyes
-    const ir = [['#2b1510', '#7a4a34', '#d3a283'], ['#123c9e', '#3f9bff', '#c4ecff'], ['#0f5a34', '#3fbf6b', '#d2ffc9']][cfg.eyes || 0];
+    const ir = [['#1f1411', '#5f4336', '#b8937c'], ['#123c9e', '#3f9bff', '#c4ecff'], ['#0f5a34', '#3fbf6b', '#d2ffc9']][cfg.eyes || 0];
     for (const s of [-1, 1]) {
       g.save(); g.translate(s * EX, EY); g.scale(s, 1);          // +x now runs toward the ear
       const lid = cfg.mood === 1 || look === 'aim' ? 0.8 : cfg.mood === 2 ? 0.84 : cfg.mood === 4 ? 0.93 : 1;
       if (look === 'blink' || look === 'smile') { g.strokeStyle = dark; g.lineWidth = 0.0048; g.beginPath(); if (look === 'smile') { g.moveTo(-W * 0.95, -0.006); g.quadraticCurveTo(0, H * 0.75, W * 1.05, -0.006); } else { g.moveTo(-W * 0.95, -0.004); g.quadraticCurveTo(0, -0.0165, W * 1.08, -0.002); } g.stroke(); }
       else {
         const eye = () => { g.beginPath(); g.moveTo(-W, H * 0.16); g.bezierCurveTo(-W * 0.9, H * 1.02 * lid, W * 0.55, H * 1.28 * lid, W * 1.04, H * 0.36); g.bezierCurveTo(W * 1.08, -H * 0.38, W * 0.62, -H, 0, -H); g.bezierCurveTo(-W * 0.72, -H, -W * 1.02, -H * 0.42, -W, H * 0.16); g.closePath(); };
-        eye(); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip(); const ix = -W * 0.06, iy = -H * 0.06, iw = W * 0.8, ih = H * 0.93, q = g.createLinearGradient(0, iy + ih, 0, iy - ih); q.addColorStop(0, ir[0]); q.addColorStop(0.5, ir[1]); q.addColorStop(1, ir[2]); g.fillStyle = css(ir[0], 0.6); g.beginPath(); g.ellipse(ix, iy, iw, ih, 0, 0, 7); g.fill(); g.fillStyle = q; g.beginPath(); g.ellipse(ix, iy, iw * 0.9, ih * 0.92, 0, 0, 7); g.fill();
+        eye(); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip(); const ix = -W * 0.06, iy = -H * 0.06, iw = W * (fem ? 0.76 : 0.655), ih = H * 0.9, q = g.createLinearGradient(0, iy + ih, 0, iy - ih); q.addColorStop(0, ir[0]); q.addColorStop(0.5, ir[1]); q.addColorStop(1, ir[2]); g.fillStyle = css(ir[0], 0.6); g.beginPath(); g.ellipse(ix, iy, iw, ih, 0, 0, 7); g.fill(); g.fillStyle = q; g.beginPath(); g.ellipse(ix, iy, iw * 0.9, ih * 0.92, 0, 0, 7); g.fill();
         g.fillStyle = '#120c18'; g.beginPath(); g.ellipse(ix, iy + ih * 0.06, iw * 0.42, ih * 0.44, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(30,24,60,.34)'; g.fillRect(-W * 1.2, H * 0.5 * lid, W * 2.4, H); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ix - s * iw * 0.34, iy + ih * 0.4, iw * 0.3, ih * 0.23, 0, 0, 7); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.ellipse(ix + s * iw * 0.36, iy - ih * 0.46, iw * 0.15, ih * 0.12, 0, 0, 7); g.fill(); g.restore();
         g.fillStyle = dark; g.beginPath(); g.moveTo(-W * 1.06, H * 0.08); g.bezierCurveTo(-W * 0.95, H * 1.16 * lid, W * 0.55, H * 1.5 * lid, W * (fem ? 1.42 : 1.2), H * (fem ? 0.62 : 0.4)); g.bezierCurveTo(W * 0.62, H * 1.14 * lid, -W * 0.72, H * 0.86 * lid, -W * 0.9, H * 0.1); g.closePath(); g.fill(); if (fem) { g.strokeStyle = dark; g.lineWidth = 0.0019; for (const [x, y, dx, dy] of [[1.12, 0.6, 0.24, 0.16], [0.86, 0.98, 0.18, 0.2], [1.12, 0.3, 0.24, 0.02]]) { g.beginPath(); g.moveTo(W * x, H * y); g.lineTo(W * (x + dx), H * (y + dy)); g.stroke(); } } g.strokeStyle = css(cfg.skin, 0.5); g.lineWidth = 0.0012; g.beginPath(); g.moveTo(-W * 0.4, -H * 1.02); g.quadraticCurveTo(W * 0.4, -H * 1.1, W * 0.82, -H * 0.62); g.stroke();
       }
-      const up = look === 'smile' ? 0.006 : cfg.mood === 2 && s > 0 ? 0.006 : 0, tilt = look === 'sad' ? 0.009 : cfg.mood === 1 || look === 'aim' ? -0.007 : cfg.mood === 2 || cfg.mood === 4 ? -0.0035 : 0.002, by = (fem ? H * 1.25 + 0.004 : 0.0395) + up, t = fem ? 0.0015 : 0.0056;   // brows
-      g.fillStyle = css(hair, 0.85); g.beginPath(); g.moveTo(-W * 0.86, by + tilt - t); g.quadraticCurveTo(W * 0.15, by + 0.009 - t * 0.4, W * 1.12, by - tilt * 0.6 - 0.001); g.quadraticCurveTo(W * 0.15, by + 0.009 + t * 1.3, -W * 0.9, by + tilt + t); g.closePath(); g.fill(); g.restore();
+      const up = look === 'smile' ? 0.006 : cfg.mood === 2 && s > 0 ? 0.006 : 0, tilt = look === 'sad' ? 0.009 : cfg.mood === 1 || look === 'aim' ? -0.007 : cfg.mood === 2 || cfg.mood === 4 ? -0.0035 : 0.002, by = (fem ? H * 1.25 + 0.004 : 0.0415) + up, t = fem ? 0.0015 : 0.0056;   // brows
+      if (fem) { g.fillStyle = css(hair, 0.85); g.beginPath(); g.moveTo(-W * 0.86, by + tilt - t); g.quadraticCurveTo(W * 0.15, by + 0.009 - t * 0.4, W * 1.12, by - tilt * 0.6 - 0.001); g.quadraticCurveTo(W * 0.15, by + 0.009 + t * 1.3, -W * 0.9, by + tilt + t); g.closePath(); g.fill(); }
+      else {                                                 // a bold, solid brow: square at the nose, arched, pointed at the ear
+        const y0 = by + tilt; g.fillStyle = css(hair, 0.8); g.beginPath(); g.moveTo(-W * 0.86, y0 - 0.0045); g.quadraticCurveTo(-W * 0.98, y0 + 0.002, -W * 0.8, y0 + 0.0075); g.quadraticCurveTo(W * 0.05, by + 0.0185, W * 0.5, by + 0.0165); g.quadraticCurveTo(W * 0.92, by + 0.0135, W * 1.08, by - 0.003 - tilt * 0.4); g.quadraticCurveTo(W * 0.62, by + 0.0045, W * 0.2, by + 0.004); g.quadraticCurveTo(-W * 0.3, by + 0.002, -W * 0.86, y0 - 0.0045); g.closePath(); g.fill(); g.strokeStyle = css(hair, 1.5); g.lineWidth = 0.0008; g.globalAlpha = 0.45; for (let i = 0; i < 6; i++) { const x = -W * 0.7 + i * W * 0.27; g.beginPath(); g.moveTo(x, by + tilt * (1 - i / 5) + 0.001 + i * 0.0006); g.lineTo(x + W * 0.24, by + tilt * (1 - i / 5) + 0.0062 + i * 0.0004); g.stroke(); } g.globalAlpha = 1;
+      } g.restore();
     }
-    { const q = g.createRadialGradient(0, NY - 0.008, 0, 0, NY - 0.008, 0.011); q.addColorStop(0, css(cfg.skin, 0.66)); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.28; g.save(); g.translate(0, NY - 0.008); g.scale(1, 0.45); g.translate(0, -(NY - 0.008)); g.fillStyle = q; g.fillRect(-0.012, NY - 0.02, 0.024, 0.024); g.restore();  g.globalAlpha = 1; } return c;
+    { const q = g.createRadialGradient(0, NY - 0.008, 0, 0, NY - 0.008, 0.011); q.addColorStop(0, css(cfg.skin, 0.66)); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.28; g.save(); g.translate(0, NY - 0.008); g.scale(1, 0.45); g.translate(0, -(NY - 0.008)); g.fillStyle = q; g.fillRect(-0.012, NY - 0.02, 0.024, 0.024); g.restore(); g.globalAlpha = 0.8; g.strokeStyle = css(cfg.skin, 0.5); g.lineWidth = 0.0017; g.beginPath(); g.moveTo(0.0012, NY + 0.0055); g.quadraticCurveTo(0.0032, NY + 0.001, 0.0008, NY - 0.001); g.stroke(); g.globalAlpha = 0.55; g.fillStyle = '#fff3e0'; g.beginPath(); g.ellipse(-0.0035, NY + 0.005, 0.0016, 0.003, 0, 0, 7); g.fill(); g.globalAlpha = 1; } return c;
   }
 
   /* ---------- hair ---------- */
@@ -82,7 +86,7 @@ const Chibi = (() => {
     if (st === 6) {                                          // curls
       const n = 92; for (let i = 0; i < n; i++) { const e = Math.asin(1 - 1.62 * (i + 0.5) / n), a = i * 2.39996, lim = line(a) + 0.12; if (e < lim || hat && e > 0.32) continue; const p = surf(q, a, e, 1.09 + r() * 0.05); K.ball(p, 0.027 + r() * 0.007); } if (!hat) cap(1.03); return K.geo();
     }
-    if (!hat) cap(1.045);
+    if (!hat && st !== 11) cap(1.045);
     if (st === 2) {                                          // short and choppy
       bangs([[-58, 14], [-40, 22, -8], [-21, 27, -6], [-3, 21, -4], [17, 29, 4], [36, 20, 6], [56, 13, 4]]); back(-34); for (const s of [-1, 1]) { lk(s * 70, hat ? 20 : 46, s * 76, -6, 0.024, 0.011); lk(s * 88, hat ? 18 : 46, s * 90, 2, 0.026, 0.012); } if (!hat) for (const [a, e] of [[20, 66], [140, 60], [215, 62], [300, 66], [180, 74], [75, 58], [260, 56]]) lk(a, 86, a + 24, e - 18, 0.03, 0.014, 1.06, 1.16, 1.2);
     }
@@ -105,12 +109,19 @@ const Chibi = (() => {
       for (let a = 124; a <= 236; a += 16) lk(a, 40, a + (r() - 0.5) * 14, -34 - r() * 10, 0.034, 0.017, 1.05, 1.15, 1.2);
       for (const [a, e, l] of [[-70, 34, 1.32], [70, 36, 1.3], [-35, 52, 1.3], [30, 58, 1.34], [-100, 46, 1.3], [105, 44, 1.32], [150, 48, 1.32], [-150, 50, 1.3], [180, 62, 1.32], [0, 74, 1.36], [-60, 66, 1.32], [70, 68, 1.34]]) lk(a - 30, 80, a, e, 0.04, 0.023, 1.02, 1.2, l + 0.12, 0, 8, 1.7);
     }
-    if (st === 11) {                                         // faded sides, spikes swept up and over from the front
-      const up2 = (a, da, e0, e1, l, w) => K.lock(t => surf(q, (a + t * da) * D, mix(e0, e1, t ** 0.75) * D, mix(1.0, l, S(t * PI / 2) ** 1.15) ), w, 0.017, 9, 1.25);
-      for (let i = 0; i < 13; i++) { const a = -57 + i * 9.5; up2(a, 15 + (i % 3) * 5, 37 - Math.abs(a) * 0.09, 52 + (i % 2) * 7, 1.36 - Math.abs(a) * 0.0028 + (i % 2) * 0.06, 0.021); }
-      for (let i = 0; i < 12; i++) { const a = -80 + i * 14.5; up2(a, 22, 44 - Math.abs(a) * 0.12, 64 - Math.abs(a) * 0.14 + (i % 2) * 6, 1.4 - Math.abs(a) * 0.0018 + (i % 3) * 0.035, 0.026); }
-      for (let i = 0; i < 9; i++) { const a = 98 + i * 20.5; up2(a, 14, 34, 50 + (i % 2) * 8, 1.25 + (i % 2) * 0.05, 0.03); } for (const a of [-60, 0, 60, 120, 180, 240]) up2(a, 40, 62, 80, 1.4, 0.034);
-      for (const s of [-1, 1]) for (const [a, e] of [[70, -20], [84, -8], [98, -10]]) lk(s * a, 40, s * (a + 3), e, 0.026, 0.007, 1.02, 1.055, 1.03, 0, 7, 5); for (let a = 116; a <= 244; a += 16) lk(a, 44, a, -33, 0.034, 0.009, 1.02, 1.06, 1.025, 0, 7, 5);
+    if (st === 11) {                                         // short faded sides, pointed tufts swept up; tips follow the design sheet's outline
+      if (hat) { back(-26, 0.034, 94, 20, 1.01); return K.geo(); }
+      const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, HL = az => (45 - 9 * (1 - Math.max(0, C(az))) ** 1.2) * D, vol = el => 1.03 + 0.3 * sm(38 * D, 72 * D, el);
+      K.grid(44, 12, (u, v) => { const az = -u * PI * 2, l = HL(az), e = l + (PI / 2 - l) * v; return surf(q, az, e, v < 0.01 ? 0.99 : vol(e) - 0.015); }, (u, v) => [u * 0.9, 0.82 - v * 0.3]);
+      const lay = (a, da, e0, e1, w, up = 0.06, th = 0.012) => K.lock(t => { const e = mix(e0, e1, t ** 0.85) * D; return surf(q, (a + da * t * t) * D, e, mix(0.95, vol(e) + 0.015, Math.min(1, t * 5)) + up * t ** 3); }, w, th, 11, 1.5);   // a long flat tuft that follows the shape and lifts at the tip
+      // silhouette: a few pointed tips poking out past the volume
+      for (const [a, e0, x, y, z, w] of [[62, 30, 0.142, 0.094, 0.0, 0.03], [56, 38, 0.137, 0.127, 0.005, 0.034], [48, 48, 0.117, 0.157, 0.0, 0.038], [36, 60, 0.082, 0.18, 0.005, 0.042], [10, 66, 0.036, 0.194, 0.0, 0.044], [-14, 66, -0.022, 0.192, 0.01, 0.044], [-38, 60, -0.07, 0.181, 0.0, 0.042], [-50, 48, -0.108, 0.157, 0.005, 0.038], [-58, 38, -0.134, 0.126, 0.0, 0.034], [-64, 30, -0.141, 0.092, 0.004, 0.03]]) { const r = surf(q, a * D, e0 * D, 0.98), m = surf(q, a * 1.15 * D, (e0 + 8) * D, vol((e0 + 8) * D) + 0.03); K.lock(t => { const b = 1 - t; return V(b * b * r.x + 2 * b * t * m.x + t * t * x, b * b * r.y + 2 * b * t * m.y + t * t * y, b * b * r.z + 2 * b * t * m.z + t * t * z); }, w, 0.02, 10, 1.25); }
+      // top, swept back and out from a parting just off center
+      for (const [a, da, e1, w] of [[-60, -16, 62, 0.034], [-44, -20, 70, 0.038], [-26, -22, 76, 0.04], [-6, -20, 80, 0.04], [16, 24, 79, 0.04], [36, 22, 73, 0.039], [54, 18, 64, 0.035]]) lay(a, da, 47 - Math.abs(a) * 0.05, e1, w, 0.1);
+      // front row, starting right at the hairline
+      for (const [a, da, e1, w] of [[-66, -16, 50, 0.026], [-52, -20, 60, 0.03], [-38, -20, 66, 0.032], [-23, -22, 69, 0.032], [-8, -22, 68, 0.03], [6, 24, 67, 0.029], [20, 26, 68, 0.032], [35, 22, 64, 0.032], [50, 20, 58, 0.03], [65, 16, 49, 0.026]]) lay(a, da, HL(a * D) / D - 1.5, e1, w, 0.085);
+      for (let i = 0; i < 9; i++) { const a = 86 + i * 23.5; lay(a, 12, 28, 56 + (i % 2) * 8, 0.038, 0.1, 0.014); lay(a + 11, 14, 46, 74, 0.04, 0.1, 0.014); }
+      return K.geo();
     }
     if (st === 10) {                                         // parted in the middle, swept out to both sides
       for (const s of [-1, 1]) {
@@ -131,21 +142,31 @@ const Chibi = (() => {
     }
     return K.geo();
   }
-  const hi = col => '#' + new T.Color(col).lerp(new T.Color('#e8ecff'), 0.15).getHexString();
-  const ramps = {}; function ramp(col, flat) { const key = col + !!flat; return ramps[key] || (ramps[key] = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, css(col, 0.86)); q.addColorStop(0.22, css(col, 1.04)); q.addColorStop(0.3, flat ? css(col, 1.12) : hi(col)); q.addColorStop(0.4, flat ? css(col, 1.18) : hi(col)); q.addColorStop(0.48, css(col, 1.08)); q.addColorStop(1, css(col, 1.2)); g.fillStyle = q; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 90; i++) { const x = (i * 53.7) % 128; g.fillStyle = i % 2 ? css(col, 0.72) : css(col, 1.35); g.globalAlpha = 0.1 + (i % 5) * 0.045; g.fillRect(x, 0, 0.7 + (i % 3) * 0.6, 128); } g.globalAlpha = 1; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.userData = { shared: 1 }; return t; })()); }
+  const mixc = (a, b, k) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString(), ramps = {};
+  function ramp(col) {                                       // painted hair: dark at the root and tip, with sharp light streaks across the bend
+    return ramps[col] || (ramps[col] = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 256), l = {}; new T.Color(col).getHSL(l); const lit = mixc(col, l.l < 0.3 ? '#d9cfc8' : '#fff6dc', l.l < 0.3 ? 0.3 : 0.42), mid = mixc(col, l.l < 0.3 ? '#a89a92' : '#fff0c8', 0.16);
+      q.addColorStop(0, css(col, 0.66)); q.addColorStop(0.25, css(col, 0.98)); q.addColorStop(0.5, css(col, 1.12)); q.addColorStop(1, css(col, 0.86)); g.fillStyle = q; g.fillRect(0, 0, 512, 256); let r = 7; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+      for (let i = 0; i < 70; i++) { const x = i * 7.4, w = 1.2 + R() * 2; g.fillStyle = css(col, 0.62); g.globalAlpha = 0.5; g.beginPath(); g.moveTo(x, 20 + R() * 60); g.lineTo(x + w, 256); g.lineTo(x - w, 256); g.fill(); }
+      for (const [cl, a, n] of [[mid, 0.85, 40], [lit, 0.95, 30]]) { g.fillStyle = cl; g.globalAlpha = a; for (let i = 0; i < n; i++) { const x = (i + R() * 0.7) * 512 / n, y = (cl === lit ? 74 : 60) + R() * 26, h = (cl === lit ? 34 : 66) + R() * 40, w = 2 + R() * 3.4; g.beginPath(); g.moveTo(x, y - h * 0.4); g.lineTo(x + w, y + h * 0.1); g.lineTo(x + w * 0.3, y + h); g.lineTo(x - w * 0.6, y + h * 0.2); g.closePath(); g.fill(); } }
+      g.globalAlpha = 1; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.userData = { shared: 1 }; return t; })());
+  }
+  function fadeTex(col, skin) {                              // clipped sides: skin shows through near the ear
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = css(col, 0.9); g.fillRect(0, 0, 64, 128); const q = g.createLinearGradient(0, 128, 0, 62); q.addColorStop(0, mixc(col, skin, 0.62)); q.addColorStop(0.35, mixc(col, skin, 0.3)); q.addColorStop(1, css(col, 0.9)); g.fillStyle = q; g.fillRect(24, 0, 40, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.userData = { shared: 0 }; return t;
+  }
 
   /* ---------- assemble ---------- */
   function build(cfg, std, opt) {
     const q = shapeOf(cfg), G = new T.Group(), N = opt.size, ink = opt.ink, maps = {}; let photo = null;
     const K = new Kit(); K.grid(cfg.plain ? 40 : 84, cfg.plain ? 28 : 64, (u, v) => surf(q, PI - u * PI * 2, (v - 0.5) * PI), (u, v, p) => [p.z < 0.004 ? 0.5 - p.x / SPAN : p.x > 0 ? 0.004 : 0.996, (p.y - TOPY + SPAN) / SPAN]);
-    const headG = K.geo(), face = std({ roughness: 0.8 }), plain = std({ color: cfg.skin, roughness: 0.8 }), mesh = (g, m, o = 1) => { const h = new T.Mesh(g, m); h.castShadow = true; G.add(h); if (o && ink) opt.inks.push(Toon.outline(h, opt.inkColor, ink)); return h; };
+    const headG = K.geo(), face = std({ roughness: 0.8 }), plain = std({ color: cfg.skin, roughness: 0.8 }), inner = std({ color: css(cfg.skin, 0.84), roughness: 0.9 }); face.defines.TOON_SKIN = plain.defines.TOON_SKIN = inner.defines.TOON_SKIN = 1; const mesh = (g, m, o = 1) => { const h = new T.Mesh(g, m); h.castShadow = true; G.add(h); if (o && ink) opt.inks.push(Toon.outline(h, (m === face || m === plain) && opt.skinInk || opt.inkColor, (m === face || m === plain) && !cfg.plain ? ink * 1.5 : ink)); return h; };
     const get = l => maps[l] || (maps[l] = (() => { const t = new T.CanvasTexture(draw(cfg, l, N, photo)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.userData = { shared: 0 }; return t; })());
     let now = ''; const set = l => { if (photo) l = 'open'; if (l === now) return; now = l; face.map = get(l); }; face.map = get('open'); now = 'open'; 
     { const n = headG.attributes.normal, p = headG.attributes.position, v = new T.Vector3(); for (let i = 0; i < n.count; i++) { const f = Math.min(1, Math.max(0, (0.03 - p.getZ(i)) / 0.05)); v.fromBufferAttribute(n, i); v.set(v.x * (1 - f * 0.22), v.y * (1 - f * 0.55) + f * 0.2, v.z).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }   // light the face as one clean plane
     mesh(headG, face);
     if (cfg.face) { const im = new Image(); im.onload = () => { photo = im; for (const k in maps) maps[k].dispose(), delete maps[k]; now = ''; set('open'); }; im.src = cfg.face; }
-    if (![4, 7].includes(cfg.hair)) for (const s of [-1, 1]) { const e = mesh(new T.SphereGeometry(1, 14, 12), plain); e.scale.set(0.019, 0.033, 0.019); e.position.copy(surf(q, s * PI / 2 * 1.03, -0.4, 1.03)); e.rotation.set(0, -s * 0.35, -s * 0.12); }
-    const hg = hair(q, cfg, cfg.hat && cfg.hat !== 5 && cfg.hat !== 7), hm = std({ map: ramp(cfg.hairColor, cfg.hair === 11), roughness: 0.6 }); if (hg) mesh(hg, hm);
+    if (![4, 7].includes(cfg.hair)) for (const s of [-1, 1]) { const e = mesh(new T.SphereGeometry(1, 14, 12), plain); e.scale.set(0.0225, 0.036, 0.018); e.position.copy(surf(q, s * PI / 2 * 1.0, -0.4, 1.06)); e.rotation.set(0, -s * 0.5, -s * 0.16); const n = mesh(new T.SphereGeometry(1, 14, 12), inner, 0); n.scale.set(0.0125, 0.023, 0.008); n.position.copy(e.position).add(V(s * 0.0035, 0.001, -0.0135)); n.rotation.copy(e.rotation); }
+    const hg = hair(q, cfg, cfg.hat && cfg.hat !== 5 && cfg.hat !== 7), hm = std({ map: ramp(cfg.hairColor), roughness: 0.6 }); if (hg) mesh(hg, hm);
+    if (cfg.hair === 11) { const F = new Kit(), ln = az => { const a = Math.abs(Math.atan2(S(az), C(az))) * 180 / PI; return (a < 55 ? 37 - a * 0.08 : a < 74 ? 32 + (a - 55) / 19 * -10 : a < 84 ? 22 - (a - 74) * 3.7 : a < 108 ? -15 + (a - 84) * 0.45 : -4 - Math.min(1, (a - 108) / 30) * 36) * PI / 180; }; F.grid(56, 14, (u, v) => { const az = -u * PI * 2, l = ln(az); return surf(q, az, l + (PI / 2 - l) * v, v < 0.01 ? 1.0 : 1.028 + 0.012 * S(v * PI)); }, (u, v) => { const a = Math.abs(Math.atan2(S(-u * PI * 2), C(-u * PI * 2))); return [Math.min(0.95, Math.max(0.05, (a - 0.95) / 0.5)), v * 1.25]; }); mesh(F.geo(), std({ map: fadeTex(cfg.hairColor, cfg.skin), roughness: 0.8 })); }
     if (cfg.hair === 9 && !(cfg.hat && cfg.hat < 5)) {         // ribbons under each bun
       const B = new Kit(); for (const s of [-1, 1]) { const c = V(s * 0.125, 0.062, 0.012); for (const [dx, dy, l, w] of [[0.036, 0.022, 1, 0.014], [0.044, -0.008, 1, 0.014]]) B.lock(t => V(c.x + s * dx * S(t * 2.4), c.y + dy * S(t * 2.4) - t * 0.004, c.z - 0.012 + t * 0.024), w, 0.004, 8, 9); B.lock(t => V(c.x + s * (0.008 + t * 0.03), c.y - t * 0.082, c.z - 0.012 + t * 0.004), 0.0125, 0.003, 7, 14); B.lock(t => V(c.x + s * (0.004 + t * 0.008), c.y - t * 0.092, c.z + 0.012), 0.0125, 0.003, 7, 14); B.ball(c, 0.011); B.grid(24, 4, (u, v) => { const h = u * PI * 2; return V(s * (0.094 + v * 0.012) + C(h) * 0.044 * (s > 0 ? 0.75 : -0.75), 0.092 + C(h) * 0.028 + v * 0.008, 0.012 + S(h) * 0.047); }, () => [0.5, 0.5]); } mesh(B.geo(), std({ color: cfg.hatColor, roughness: 0.8, side: T.DoubleSide }));
     }
