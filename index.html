@@ -52,7 +52,7 @@ h2{font:400 31px/1.05 var(--show)}
 #zoom{left:8px;top:8px;display:flex;gap:6px;pointer-events:auto}#zoom button{width:44px;padding:0;display:grid;place-items:center;background:#0a2468d9;font-size:20px}
 #tip{right:8px;bottom:8px;max-width:min(35%,190px);background:#0a2468d9;border-radius:8px;padding:5px 8px;font-size:13px;line-height:1.25;font-weight:700}
 #meter{inset:0;width:100%;height:100%;stroke:none;overflow:visible}
-#meter .arc{fill:none;stroke-linecap:butt}#aOut{stroke:#fff;stroke-width:40}#aBase{stroke:#12235c;stroke-width:32}#aPast{stroke:#a01c34;stroke-width:24}#fill{stroke:url(#aGrad);stroke-width:24}#meter .g{stroke:#ffffff70;stroke-width:24}#meter .b{stroke:#fff;stroke-width:32}
+#meter .arc{fill:none;stroke-linecap:butt}#aOut{stroke:#fff;stroke-width:40}#aBase{stroke:#12235c;stroke-width:32}#aOver{stroke:#c4213c;stroke-width:24}#aPast{stroke:#a01c34;stroke-width:24}#fill{stroke:url(#aGrad);stroke-width:24}#meter .g{stroke:#ffffff70;stroke-width:24}#meter .b{stroke:#fff;stroke-width:32}
 #aTicks path{stroke:#ffffffb0;stroke-width:2.5}#meter text{fill:#fff;font:400 19px var(--show);text-anchor:middle;paint-order:stroke;stroke:#12235c;stroke-width:5px;stroke-linejoin:round}#aTicks .q{font-size:27px;fill:#ffe04a}
 #aLine path{fill:#ffd23f;stroke:#12235c;stroke-width:3}#mark path{fill:#ffd23f;stroke:#12235c;stroke-width:3.5}#meter.hit #mark path{fill:#fff}#meter:not(.line) .l{opacity:.45}#meter.line .p{opacity:.45}
 #meter #mTitle{font-size:27px;text-anchor:end}#meter #mPct{font-size:60px;fill:#ffe04a;text-anchor:end;stroke-width:9px}
@@ -75,8 +75,8 @@ h2{font:400 31px/1.05 var(--show)}
   <div class="over" id="wind"><svg id="vane" width="20" height="20" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="mph">0 mph</span></div>
   <div class="over" id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="bReplay" aria-label="Replay last throw" hidden><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg></button><button id="zReset" aria-label="Reset camera"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg></button></div>
   <div class="over" id="tip">Drag to aim. Blue lands, yellow stops.</div>
-  <svg class="over" id="meter" aria-hidden="true" hidden><defs><linearGradient id="aGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22c1ff"/><stop offset=".5" stop-color="#2be08a"/><stop offset=".85" stop-color="#ffd52e"/><stop offset="1" stop-color="#ff4630"/></linearGradient></defs>
-    <path class="arc" id="aOut"/><path class="arc" id="aBase"/><path class="arc" id="aPast"/><path class="arc" id="fill"/><path class="arc g p" id="good"/><path class="arc g l" id="lGood"/><g id="aTicks"></g><path class="arc b p" id="best"/><path class="arc b l" id="lBest"/><g id="aLine"><path d="M0 23l13 20h-26z"/></g><g id="mark"><path d="M-6-25h12v50h-12z"/></g>
+  <svg class="over" id="meter" aria-hidden="true" hidden><defs><linearGradient id="aGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22c1ff"/><stop offset=".5" stop-color="#2be08a"/><stop offset=".8" stop-color="#ffd52e"/><stop offset="1" stop-color="#ff4630"/></linearGradient></defs>
+    <path class="arc" id="aOut"/><path class="arc" id="aBase"/><path class="arc" id="aPast"/><path class="arc" id="aOver"/><path class="arc" id="fill"/><path class="arc g p" id="good"/><path class="arc g l" id="lGood"/><g id="aTicks"></g><path class="arc b p" id="best"/><path class="arc b l" id="lBest"/><g id="aLine"><path d="M0 23l13 20h-26z"/></g><g id="mark"><path d="M-6-25h12v50h-12z"/></g>
     <svg x="100%" y="0" overflow="visible"><text id="mTitle" x="-16" y="36">Power</text><text id="mPct" x="-16" y="90">0%</text></svg></svg>
   <div class="over" id="taunts" hidden></div><div class="over say" id="sayA" hidden></div><div class="over say" id="sayB" hidden></div>
   <div class="over" id="call" role="status"></div>
@@ -163,7 +163,7 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="js/scene.js?v=f8303b61"></script>
 <script src="js/sound.js?v=545eec7a"></script>
 <script src="js/music.js?v=6a3da8a6"></script>
-<script src="js/online.js?v=c3d8d202"></script>
-<script src="js/game.js?v=e4c3af10"></script>
+<script src="js/online.js?v=fef769d4"></script>
+<script src="js/game.js?v=e8495906"></script>
 </body>
 </html>
