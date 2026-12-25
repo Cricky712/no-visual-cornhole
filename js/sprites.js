@@ -1,7 +1,7 @@
 /* Hand-drawn players: a set of drawn poses that stands in the arena and always faces the camera.
    Poses that start with b_ are the same pose seen from behind. */
 const Art = (() => {
-  const T = THREE, SETS = {"1": {"name": "cricky", "cols": 5, "rows": 5, "w": 540, "h": 648, "foot": 12, "tall": 587, "poses": {"idle": [0, 0], "idle2": [1, 0], "ready": [2, 0], "aim": [3, 0], "wind": [4, 0], "swing": [0, 1], "release": [1, 1], "cheer": [2, 1], "jump": [3, 1], "sad": [4, 1], "clap": [0, 2], "b_idle": [1, 2], "b_idle2": [2, 2], "b_ready": [3, 2], "b_aim": [4, 2], "b_wind": [0, 3], "b_swing": [1, 3], "b_release": [2, 3], "b_follow": [3, 3], "b_jump": [4, 3], "b_sad": [0, 4]}}}, DIR = 'people/', tex = {};
+  const T = THREE, SETS = {"1": {"name": "cricky", "cols": 5, "rows": 5, "w": 540, "h": 648, "foot": 12, "tall": 587, "poses": {"idle": [0, 0], "idle2": [1, 0], "ready": [2, 0], "aim": [3, 0], "wind": [4, 0], "swing": [0, 1], "release": [1, 1], "cheer": [2, 1], "jump": [3, 1], "sad": [4, 1], "clap": [0, 2], "b_idle": [1, 2], "b_idle2": [2, 2], "b_ready": [3, 2], "b_aim": [4, 2], "b_wind": [0, 3], "b_swing": [1, 3], "b_release": [2, 3], "b_follow": [3, 3], "b_jump": [4, 3], "b_sad": [0, 4]}}, "2": {"name": "hoshi", "cols": 5, "rows": 4, "w": 608, "h": 648, "foot": 12, "tall": 584, "poses": {"idle": [0, 0], "idle2": [1, 0], "ready": [2, 0], "aim": [3, 0], "wind": [4, 0], "swing": [0, 1], "release": [1, 1], "cheer": [2, 1], "sad": [3, 1], "b_idle": [4, 1], "b_idle2": [0, 2], "b_ready": [1, 2], "b_aim": [2, 2], "b_wind": [3, 2], "b_swing": [4, 2], "b_release": [0, 3], "b_follow": [1, 3], "b_jump": [2, 3], "b_sad": [3, 3]}}}, DIR = 'people/', tex = {};
   const load = () => Promise.all(Object.values(SETS).map(s => new Promise(r => { const i = new Image(); i.onload = () => { const t = tex[s.name] = new T.Texture(i); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; t.userData = { shared: 1 }; r(); }; i.onerror = r; i.src = DIR + 'art_' + s.name + '.webp'; })));
   const has = c => !!(c && !c.face && SETS[c.art] && tex[SETS[c.art].name]), icon = c => DIR + 'art_' + SETS[c.art].name + '_icon.webp';
   function add(root, body, cfg, tall) {                      // tall: height of the 3D model, so both versions are the same size
@@ -26,7 +26,8 @@ const Art = (() => {
   function face(root, cam) {                                 // turn the drawing to this camera and pick its front or back
     const a = root.userData.art; if (!a) return; const dx = cam.position.x - root.position.x, dz = cam.position.z - root.position.z, l = Math.hypot(dx, dz) || 1, r = root.rotation.y, front = (-Math.sin(r) * dx - Math.cos(r) * dz) / l, side = (-Math.sin(r) * dz + Math.cos(r) * dx) / l, P = a.s.poses, w = a.want || 'idle';
     a.h.visible = true; a.body.visible = false; a.h.rotation.y = Math.atan2(dx, dz) - r; const flip = (a.name === 'bump' || a.name === 'walk') && side < -0.5 ? -1 : 1; a.m.scale.set(flip * (2 - (a.sq || 1)), a.sq || 1, 1);
-    const f = P[w] ? w : 'swing', b = BACK[w] || 'b_' + w; show(a, front > -0.1 ? f : P[b] ? b : 'b_idle');
+    const f = P[w] ? w : { follow: 'swing' }[w] || 'cheer', b = BACK[w] || 'b_' + w; show(a, front > -0.1 ? f : P[b] ? b : 'b_idle');
   }
-  return { SETS, load, has, icon, add, pose, face };
+  const trim = used => { for (const k in SETS) if (!used.includes(+k) && tex[SETS[k].name]) tex[SETS[k].name].dispose(); };   // only the players on court stay in graphics memory
+  return { trim, SETS, load, has, icon, add, pose, face };
 })();

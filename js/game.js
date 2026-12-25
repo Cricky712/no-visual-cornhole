@@ -108,7 +108,7 @@ function dress() {                                          // (re)build every p
     const c = kit(t, i), a = Character.build(c, { tex }), u = a.userData; u.team = t; u.seat = i; W.sc.add(a);
     const hb = () => { const m = Arena.heldBag(c); m.rotation.z = Math.PI / 2; m.scale.setScalar(1.1); return m; }; u.right = hb(); u.right.position.set(...HOLD); u.grip.R.add(u.right);
     u.stack = [0, 1, 2].map(k => { const m = hb(); m.position.set(0.036 + k * 0.034, -0.105, 0); u.grip.L.add(m); return m; }); actors.push(a);
-  })); place();
+  })); place(); Art.trim(actors.map(q => q.userData.cfg.art));
 }
 const upNow = (t = M.cur) => actors.find(a => a.userData.team === t && a.userData.seat === seatUp());
 function place() {
