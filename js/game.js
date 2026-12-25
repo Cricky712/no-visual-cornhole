@@ -36,7 +36,7 @@ const KEY = 'sundown.v1';
 let save = { chars: {}, team: [['p-dusty', 'p-blade'], ['p-cizzor', 'p-cricky']], look: 'finals', fmt: 1, opp: 'cpu', mates: 'me', pace: 'fast', line: '', gfx: 'auto', level: 'easy', to: 21, guide: true, sound: true, music: true, mvol: 0.6, bestRun: 0, wins: 0 };
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (o.p && !o.team) { save.team[0][0] = o.p[0]; if (o.p[1] !== o.p[0]) save.team[1][0] = o.p[1]; } delete o.p; Object.assign(save, o); save.fmt = save.fmt > 1 ? 2 : 1; save.team = save.team.map(t => t.slice(0, 2)); } catch (e) {}
 { // names that changed, then fill any seat whose player is no longer in the game
-  for (const [id, was, now] of [['p-dusty', 'Dusty', 'Dotion'], ['p-cizzor', 'Air-mail Cizzor', 'Airmail Cizzor']]) { const c = save.chars[id]; if (c && c.name === was) { c.name = now; c.at = Date.now(); } }
+  for (const [id, was, now] of [['p-dusty', 'Dusty', 'Dotion'], ['p-cizzor', 'Air-mail Cizzor', 'Airmail Cizzor'], ['p-mei', 'Mei', 'Leelo']]) { const c = save.chars[id]; if (c && c.name === was) { c.name = now; c.at = Date.now(); } }
   const seen = new Set(), ok = id => !seen.has(id) && (!id.startsWith('p-') || Character.PRESETS.some(p => p.id === id) || save.chars[id] && !save.chars[id].gone), hole = [];
   const seats = [[0, 0], [0, 1], [1, 0], [1, 1]]; for (const [t, i] of seats) { const id = String(save.team[t][i] || 'p-'); if (ok(id)) seen.add(id); else hole.push([t, i]); }
   const bench = ['p-dusty', 'p-blade', 'p-cizzor', 'p-cricky', 'p-hoshi', 'p-nahzty', 'p-kenji', 'p-mei'].filter(id => !seen.has(id)); for (const [t, i] of hole) save.team[t][i] = bench.shift();
