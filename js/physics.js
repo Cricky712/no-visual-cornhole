@@ -10,7 +10,7 @@ const Phys = (() => {
   const B = { L: 1.22, W: 0.61, z0: -8.23, y0: 0.1, sin: Math.sin(TH), cos: Math.cos(TH),
     holeS: 1.22 - 0.2286, holeR: 0.0762, T: 0.019 };
   const MU = { stick: 0.57, slick: 0.41, ground: 0.9, bag: 0.6 };
-  const DRAG_T = 0.8, DRAG_MU = 0.3, DRAG_PULL = 9, DRAG_R = 0.42;   // a bag being dragged slips on the deck and is drawn to a nearby hole
+  const KEEP = 0.19, DRAG_T = 0.8, DRAG_MU = 0.3, DRAG_PULL = 9, DRAG_R = 0.42;   // a bag being dragged slips on the deck and is drawn to a nearby hole
 
   // links: [a, b, rest, stiffness]
   const LINKS = [];
@@ -140,6 +140,7 @@ const Phys = (() => {
     }
   }
 
+  const hanging = b => { let k = 0; for (let i = 0; i < NP * 3; i += 3) { const [x, s] = toBoard(b.p[i], b.p[i + 1], b.p[i + 2]); if (Math.hypot(x, s - B.holeS) < B.holeR * 0.95) k++; } return k > 4; };
   function collideBags(w, a, b) {
     const dx = a.c[0] - b.c[0], dy = a.c[1] - b.c[1], dz = a.c[2] - b.c[2];
     if (dx * dx + dy * dy + dz * dz > 0.0625) return;
@@ -179,7 +180,16 @@ const Phys = (() => {
       }
     }
     if (touched && rl) { if (!rl.hopped && rl.sp > 0.5) { rl.hopped = true; rl.hop = rl.roll; } }
-    else if (touched && (a.sp > 0.22 || b.sp > 0.22)) { const near = q => { const [x, s, h] = toBoard(...q.c); return h > 0 && h < 0.12 && Math.hypot(x, s - B.holeS) < 0.5; }; if (near(a) && near(b)) a.tow = b.tow = w.t + DRAG_T; }
+    if (touched) {                                         // near the hole: a touched bag is shoved clear, unless it hangs over the hole and an airmail lands on it
+      const m = w.bags[w.bags.length - 1];
+      for (const [o, t] of [[a, b], [b, a]]) {
+        if (o === m || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
+        const [x, s, h] = toBoard(...o.c), l = Math.hypot(x, s - B.holeS); if (l > 0.3 || h > 0.12 || h < -0.03) continue;
+        if (t === m && m.air && (!m.landed || m.slid < 0.05) && hanging(o)) { o.collect = m.collect = w.t; continue; }
+        const [tx] = toBoard(...t.c), d = x - tx, sd = Math.abs(x) > 0.05 ? Math.sign(x) : Math.abs(d) > 0.012 ? Math.sign(d) : 1;
+        o.keep = sd; o.asleep = false; o.still = 0;
+      }
+    }
     if (touched) {
       if (b.asleep && a.sp > 0.06) { b.asleep = false; b.still = 0; }
       if (a.asleep && b.sp > 0.06) { a.asleep = false; a.still = 0; }
@@ -211,6 +221,9 @@ const Phys = (() => {
         const [x, s, h] = toBoard(...b.c), dx = -x, ds = B.holeS - s, l = Math.hypot(dx, ds); if (l < DRAG_R && l > 0.004 && h > -0.03 && h < 0.12) { ax += dx / l * DRAG_PULL; ay += ds / l * DRAG_PULL * B.sin; az -= ds / l * DRAG_PULL * B.cos; }
       }
       if (b.power === 'push' && !b.collect && b.landed && !b.inHole) { const [x, s, h] = toBoard(...b.c); if (h < 0.1 && s > B.holeS - 0.42 && Math.abs(x) < 0.17) b.collect = w.t; }   // never sails past the hole
+      if (b.keep && !b.collect && !b.inHole && !flying) {  // slides off to the side of the hole instead of into it
+        const [x, s, h] = toBoard(...b.c), l = Math.hypot(x, s - B.holeS) || 1e-6; if (h > -0.02 && h < 0.12 && l < KEEP) { const f = Math.min(1, (KEEP - l) / 0.05), ux = x / l * 0.5 + b.keep * 0.85, us = (s - B.holeS) / l * 0.6, k = 14, vs = b.vc[1] * B.sin - b.vc[2] * B.cos, fx = (ux * 0.85 * f - b.vc[0]) * k, fs = (us * 0.85 * f - vs) * k; ax += fx; ay += fs * B.sin; az -= fs * B.cos; }
+      }
       if (b.under && b.landed && !b.collect && !b.inHole) {   // go under the best-placed bag on the way, then straight into the hole
         b.collect = w.t; let near = 9; const s0 = toBoard(...b.c)[1]; for (const o of live) { if (o === b || o.gone || o.inHole || o.ground || !o.landed || !(b.any || o.owner !== b.owner)) continue; const [x, s] = toBoard(...o.c), l = Math.hypot(x, s - B.holeS); if (s > s0 - 0.06 && l < near) { near = l; b.seek = live.indexOf(o) + 1; } }
       }
@@ -226,10 +239,10 @@ const Phys = (() => {
         p[i] += v[i] * H; p[i + 1] += v[i + 1] * H; p[i + 2] += v[i + 2] * H;
       }
       if (!flying && !b.inHole && b.landed) {           // most of the bag is over the hole: let it fold up and drop instead of hanging on the rim
-        const [x, s, h] = toBoard(...b.c), l = Math.hypot(x, s - B.holeS); b.over = l < w.holeR * 0.92 && h < 0.09 && b.sp < 1.6 ? (b.over || 0) + H : 0;
+        const [x, s, h] = toBoard(...b.c), l = Math.hypot(x, s - B.holeS); b.over = !b.keep && l < w.holeR * 0.92 && h < 0.09 && b.sp < 1.6 ? (b.over || 0) + H : 0;
         if (b.over > 0.05) { for (let i = 0; i < NP * 3; i += 3) { p[i] += -x * 6 * H * H * 60; p[i + 1] -= 9 * H * H; } b.sq = Math.max(0.55, (b.sq || 1) - H * 2.2); } else if (b.sq < 1) b.sq = Math.min(1, b.sq + H * 3);
       } else if (b.sq < 1 && b.sunk) b.sq = 1;
-      if (!flying && b.landed && !b.inHole && !b.stiff) {    // cloth with nothing under it droops into the hole
+      if (!flying && b.landed && !b.inHole && !b.stiff && !b.keep) {    // cloth with nothing under it droops into the hole
         const [cx, cs] = toBoard(...b.c); if (Math.hypot(cx, cs - B.holeS) < 0.19) for (let i = 0; i < NP * 3; i += 3) { const [x, s, h] = toBoard(p[i], p[i + 1], p[i + 2]); if (h < 0.06 && Math.hypot(x, s - B.holeS) < w.holeR * 0.92) p[i + 1] -= 9 * H * H; }
       }
       const sq = b.sq || 1;
