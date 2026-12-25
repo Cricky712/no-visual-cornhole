@@ -77,12 +77,47 @@ const Art = (() => {
   }
   const has = c => !!(c && !c.face && SETS[c.art]), icon = c => DIR + 'art_' + SETS[c.art].name + '_icon.webp';
   const blank = new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; blank.userData = { shared: 1 };
-  function add(root, body, cfg, tall) {                      // tall: height of the 3D model, so both versions are the same size
-    const s = SETS[cfg.art], k = tall / s.tall, g = new T.PlaneGeometry(s.w * k, s.h * k); g.translate(0, (s.h / 2 - s.foot) * k, 0);
-    const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: (lookKey(cfg) && dressed(s, cfg, t => { m.material.map = t; m.visible = true; })) || (lookKey(cfg) ? [...worn].filter(([k]) => k.startsWith(s.name + ':')).map(([, t]) => t).pop() : tex[s.name]) || blank, transparent: true, alphaTest: 0.3, toneMapped: false, side: T.DoubleSide })), h = new T.Group(); m.renderOrder = 2; if (m.material.map === blank) { m.visible = false; if (!lookKey(cfg)) need(s).then(t => { if (t) { m.material.map = t; m.visible = true; } }); } h.add(m); h.visible = false; root.add(h);
-    root.userData.art = { s, h, m, body, name: '', t: 0, at: '' }; show(root.userData.art, 'idle');
+  /* ---------- moving faces ---------- */
+  /* face_<name>.webp holds eyes (216x112) and mouth (154x88) for 8 front poses (rows) and 8 expressions (columns); FACE is where each patch sits on its pose. */
+  const LOOK = { calm: 0, half: 1, shut: 2, small: 3, wide: 4, grin: 5, angry: 6, shock: 7 }, FPOSE = ['idle', 'idle2', 'ready', 'aim', 'wind', 'swing', 'release', 'cheer'], EW = 216, EH = 112, MW = 154, MH = 88, SW = 1728, SH = 1600;
+  const FACE = {"dawson":[[230,145,259,236],[230,145,259,238],[241,175,271,269],[230,147,260,239],[238,167,266,260],[246,171,272,267],[251,181,280,274],[201,130,233,234]],"trixie":[[232,172,259,262],[232,172,259,262],[240,198,272,289],[232,174,268,257],[241,190,273,274],[250,195,278,286],[257,201,285,287],[183,148,207,244]],"monty":[[200,152,231,245],[220,155,253,246],[230,178,260,272],[223,157,251,247],[232,175,262,268],[238,187,268,279],[242,190,272,283],[202,134,233,226]],"jax":[[202,158,231,247],[221,156,254,247],[231,176,265,272],[225,155,253,247],[231,173,263,266],[238,184,268,278],[244,188,272,281],[198,135,228,217]],"skeeter":[[202,152,229,231],[220,153,257,240],[230,179,264,261],[221,157,251,239],[226,176,262,257],[237,186,271,276],[244,191,279,280],[201,134,231,226]],"zelda":[[203,162,226,253],[229,166,254,255],[229,197,265,283],[227,167,254,255],[231,184,261,273],[253,194,275,284],[246,197,281,286],[200,142,232,238]],"nix":[[202,155,229,242],[221,158,254,245],[232,180,260,268],[226,156,252,244],[232,173,266,262],[239,185,269,275],[247,188,278,279],[198,131,238,227]],"crickyhp":[[200,153,228,238],[222,155,247,244],[231,184,258,274],[222,153,249,247],[229,199,259,290],[236,208,261,296],[239,216,264,306],[203,189,232,279]],"chief":[[205,138,238,243],[220,140,259,247],[236,173,272,276],[229,146,256,249],[233,164,261,267],[243,172,271,279],[251,178,275,284],[204,123,236,239]],"kimmy":[[206,161,237,247],[216,160,249,250],[229,191,263,276],[218,163,252,250],[227,185,258,273],[233,190,261,277],[241,195,276,283],[207,139,241,225]],"blade":[[200,165,233,253],[222,164,253,254],[229,190,261,277],[222,166,254,255],[226,182,258,270],[235,190,267,279],[242,194,279,284],[196,144,236,236]],"dotion":[[200,152,229,243],[222,152,251,241],[232,174,266,268],[229,157,253,243],[226,167,260,256],[237,167,267,267],[245,174,276,271],[200,134,232,231]],"cizzor":[[199,158,228,249],[225,159,254,250],[234,185,268,273],[231,159,260,251],[233,176,262,267],[240,186,270,278],[247,187,275,280],[196,136,226,230]],"chloe":[[200,170,227,254],[236,165,267,259],[247,197,279,284],[238,168,266,261],[247,180,272,276],[254,195,284,286],[260,201,289,289],[202,151,233,242]],"nahzty":[[200,158,229,249],[224,159,253,250],[235,186,269,274],[232,159,261,251],[233,177,262,268],[240,186,270,278],[247,188,275,281],[196,136,226,230]],"leelo":[[202,155,231,244],[221,154,254,243],[236,180,266,268],[226,156,254,244],[232,175,264,264],[239,183,269,273],[246,191,275,276],[199,131,229,227]],"hoshi":[[200,152,229,243],[220,152,253,245],[231,176,265,268],[224,152,250,244],[229,170,265,263],[238,180,266,274],[242,185,271,278],[197,131,227,213]],"steve":[[199,150,238,235],[228,151,257,236],[237,175,265,259],[234,153,274,239],[237,166,267,251],[243,178,269,262],[248,179,271,264],[197,136,237,218]]};
+  const mugs = new Map();
+  const mugKey = c => { const can = canTint(c); return [SETS[c.art].name, can.skin && SKIN[c.tone] ? c.tone : 0, can.hair && HAIR[c.hcol] ? c.hcol : 0].join(':'); };
+  function mug(c) {
+    const key = mugKey(c), s = SETS[c.art], [, tone, hair] = key.split(':').map(Number); if (!FACE[s.name]) return Promise.resolve(null);
+    if (!mugs.has(key)) mugs.set(key, Promise.all([picture('face_' + s.name + '.webp'), tone || hair ? picture('faceb_' + s.name + '.webp') : 0]).then(([im, lb]) => {
+      if (!im) { mugs.delete(key); return null; } if (!lb) return soft(new T.Texture(im));
+      const D = read(im, 0, 0, SW, SH), o = D.data, m = read(lb, 0, 0, SW, SH).data, tn = TONE[s.name], sk = tone ? rgb(SKIN[tone]) : null, hc = hair ? rgb(HAIR[hair]) : null, hl = hc && tn[0][0] * 0.299 + tn[0][1] * 0.587 + tn[0][2] * 0.114;
+      for (let i = 0; i < o.length; i += 4) { if (!o[i + 3]) continue; const t = m[i]; if (hc && t > 150) { const u = Math.max(0.25, Math.min(1.5, Math.pow((o[i] * 0.299 + o[i + 1] * 0.587 + o[i + 2] * 0.114) / hl, 0.85))); for (let e = 0; e < 3; e++) o[i + e] = u > 1 ? hc[e] + (255 - hc[e]) * (u - 1) * 0.55 : hc[e] * u; } else if (sk && t > 50 && t < 150) for (let e = 0; e < 3; e++) o[i + e] = sk[e] * Math.min(1.16, o[i + e] / tn[1][e]); }
+      const v = document.createElement('canvas'); v.width = SW; v.height = SH; v.getContext('2d').putImageData(D, 0, 0); return soft(new T.CanvasTexture(v));
+    }).catch(() => { mugs.delete(key); return null; }));
+    return mugs.get(key);
   }
-  function show(a, p) { if (a.at === p) return; a.at = p; const [c, r] = a.s.poses[p], uv = a.m.geometry.attributes.uv, x0 = c / a.s.cols, x1 = (c + 1) / a.s.cols, y1 = 1 - r / a.s.rows, y0 = 1 - (r + 1) / a.s.rows; uv.setXY(0, x0, y1); uv.setXY(1, x1, y1); uv.setXY(2, x0, y0); uv.setXY(3, x1, y0); uv.needsUpdate = true; }
+  /* The head turns a little on its own: everything above the neck is rotated around it. */
+  const nod = (mat, u) => { mat.onBeforeCompile = p => { p.uniforms.uTilt = u.tilt; p.uniforms.uNeck = u.neck; p.vertexShader = 'uniform float uTilt; uniform vec3 uNeck;\n' + p.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float w = smoothstep(uNeck.y - uNeck.z, uNeck.y + uNeck.z, transformed.y) * uTilt; vec2 d = transformed.xy - uNeck.xy; transformed.xy = uNeck.xy + vec2(d.x * cos(w) - d.y * sin(w), d.x * sin(w) + d.y * cos(w)); }'); }; mat.customProgramCacheKey = () => 'nod'; return mat; };
+  function patch(a) {                                        // put the right eyes and mouth on the pose that is showing
+    const f = a.f, i = FPOSE.indexOf(a.at), key = a.at + a.eye + ',' + a.lip; if (!f || f.key === key) return; f.key = key; f.visible = i >= 0 && !!f.material.map; if (i < 0) return;
+    const [ex, ey, mx, my] = FACE[a.s.name][i], k = a.k, P = f.geometry.attributes.position, U = f.geometry.attributes.uv, q = (o, x, y, w, h, u, v) => { for (let j = 0; j < 4; j++) { const r = j & 1, b = j >> 1; P.setXYZ(o + j, (x + r * w - a.s.w / 2) * k, (a.s.h - y - b * h - a.s.foot) * k, 0.002); U.setXY(o + j, (u + r * w) / SW, 1 - (v + b * h) / SH); } };
+    q(0, ex, ey, EW, EH, a.eye * EW, i * EH); q(4, mx, my, MW, MH, a.lip * MW, 8 * EH + i * MH); P.needsUpdate = U.needsUpdate = true;
+  }
+  const TALK = [3, 4, 3, 0, 4, 3, 5, 0, 3, 4, 0];
+  function express(root, a, name, dt, k) {                   // choose the expression: blinking, talking, straining, celebrating, shocked
+    const u = root.userData, t = a.t; a.clock += dt; a.wink -= dt; if (a.wink < -0.17) a.wink = 1.6 + Math.random() * 3.4; let e = 0, m = 0; const mood = u.mood;
+    if (name === 'throw') { e = 6; m = k < 0.99 ? 6 : 3; } else if (name.startsWith('party') || name === 'clap' || name === 'laugh') { e = 5; m = (t / 0.16 | 0) % 3 ? 5 : 4; }
+    else if (name === 'point' || name === 'nope') e = 6; else if (name === 'shrug' || name === 'brush' || name === 'look') e = 1; else if (name === 'bump') { e = 5; m = 5; }
+    else if (a.clock % a.every < 1.3) { m = 5; }             // a smile now and then
+    if (mood) { e = LOOK[mood]; m = LOOK[mood]; } if (u.talk) m = TALK[(t / 0.115 | 0) % TALK.length];
+    if (a.wink < 0 && e !== 2 && e !== 5 && e !== 7) e = a.wink > -0.04 || a.wink < -0.13 ? 1 : 2;
+    a.eye = e; a.lip = m; const still = name === 'stand' || name === 'hold', w = still ? Math.sin(a.clock * 0.9 + a.every) * 0.022 + Math.sin(a.clock * 0.37) * 0.02 : u.talk ? Math.sin(t * 7) * 0.035 : name === 'laugh' ? Math.sin(t * 14) * 0.03 : 0;
+    a.tilt.value += (w - a.tilt.value) * Math.min(1, dt * 9);
+  }
+  function add(root, body, cfg, tall) {                      // tall: height of the 3D model, so both versions are the same size
+    const s = SETS[cfg.art], k = tall / s.tall, g = new T.PlaneGeometry(s.w * k, s.h * k, 8, 24), U = { tilt: { value: 0 }, neck: { value: new T.Vector3(0, (s.h - 318 - s.foot) * k, 22 * k) } }; g.userData.uv = g.attributes.uv.array.slice(); g.translate(0, (s.h / 2 - s.foot) * k, 0);
+    const m = new T.Mesh(g, nod(new T.MeshBasicMaterial({ map: (lookKey(cfg) && dressed(s, cfg, t => { m.material.map = t; m.visible = true; })) || (lookKey(cfg) ? [...worn].filter(([k]) => k.startsWith(s.name + ':')).map(([, t]) => t).pop() : tex[s.name]) || blank, transparent: true, alphaTest: 0.3, toneMapped: false, side: T.DoubleSide }), U)), h = new T.Group(); m.renderOrder = 2; if (m.material.map === blank) { m.visible = false; if (!lookKey(cfg)) need(s).then(t => { if (t) { m.material.map = t; m.visible = true; } }); } h.add(m); h.visible = false; root.add(h);
+    let f = null; if (FACE[s.name]) { const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(new Float32Array(24), 3)); fg.setAttribute('uv', new T.BufferAttribute(new Float32Array(16), 2)); fg.setIndex([0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7]); f = new T.Mesh(fg, nod(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), U)); f.frustumCulled = false; f.renderOrder = 3; f.visible = false; m.add(f); mug(cfg).then(t => { if (t) { f.material.map = t; f.material.needsUpdate = true; f.key = ''; } }); }
+    root.userData.art = { s, h, m, f, k, body, tilt: U.tilt, clock: Math.random() * 9, wink: Math.random() * 3, every: 6 + Math.random() * 5, eye: 0, lip: 0, name: '', t: 0, at: '' }; show(root.userData.art, 'idle');
+  }
+  function show(a, p) { if (a.at === p) return; a.at = p; const [c, r] = a.s.poses[p], uv = a.m.geometry.attributes.uv, x0 = c / a.s.cols, x1 = (c + 1) / a.s.cols, y1 = 1 - r / a.s.rows, y0 = 1 - (r + 1) / a.s.rows, B = a.m.geometry.userData.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, x0 + (x1 - x0) * B[i * 2], y0 + (y1 - y0) * B[i * 2 + 1]); uv.needsUpdate = true; }
   const SAME = { sad: 'sad', stand: 'idle', hold: 'idle', point: 'swing', wave: 'release', shush: 'ready', brush: 'ready', look: 'idle2', shrug: 'idle2', yawn: 'sad', bow: 'sad', nope: 'sad', laugh: 'cheer', bump: 'swing', walk: 'ready' };
   const BACK = { cheer: 'b_jump', clap: 'b_idle2' };
   function pose(root, name, dt, k) {
@@ -95,14 +130,15 @@ const Art = (() => {
     else if (name === 'clap') { p = 'clap'; hop = Math.abs(Math.sin(t * 9)) * 0.012; }
     else if (name === 'laugh') hop = Math.abs(Math.sin(t * 10)) * 0.018;
     let lean = 0; if (p === 'sad') { lean = Math.sin(t * 5) * 0.045 * Math.max(0.35, 1 - t * 0.35); sq = t < 0.25 ? 1 - 0.09 * Math.sin(t / 0.25 * Math.PI) : 1 + Math.sin(t * 5) * 0.012; } if (name === 'party:0' || p === 'cheer') lean = Math.sin(t * 9) * 0.035;
-    a.want = p; a.m.position.y = hop; a.sq = sq; a.m.rotation.z = lean;
+    a.want = p; express(root, a, name, dt, k || 0); a.m.position.y = hop; a.sq = sq; a.m.rotation.z = lean;
   }
   function face(root, cam) {                                 // turn the drawing to this camera and pick its front or back
     const a = root.userData.art; if (!a) return; const dx = cam.position.x - root.position.x, dz = cam.position.z - root.position.z, l = Math.hypot(dx, dz) || 1, r = root.rotation.y, front = (-Math.sin(r) * dx - Math.cos(r) * dz) / l, side = (-Math.sin(r) * dz + Math.cos(r) * dx) / l, P = a.s.poses, w = a.want || 'idle';
     a.h.visible = true; a.body.visible = false; a.h.rotation.y = Math.atan2(dx, dz) - r; const flip = (a.name === 'bump' || a.name === 'walk') && side < -0.5 ? -1 : 1; a.m.scale.set(flip * (2 - (a.sq || 1)), a.sq || 1, 1);
-    const f = P[w] ? w : { follow: 'swing' }[w] || 'cheer', b = BACK[w] || 'b_' + w; show(a, front > -0.1 ? f : P[b] ? b : 'b_idle');
+    const f = P[w] ? w : { follow: 'swing' }[w] || 'cheer', b = BACK[w] || 'b_' + w; show(a, front > -0.1 ? f : P[b] ? b : 'b_idle'); patch(a);
   }
-  const trim = used => {                                     // only the players on court stay in graphics memory
+  const trim = used => {
+    { const k = used.filter(c => SETS[c.art]).map(mugKey); for (const [key, p] of mugs) if (!k.includes(key)) { mugs.delete(key); p.then(t => t && t.dispose()); } }                                     // only the players on court stay in graphics memory
     const n = used.map(c => c.art), k = used.filter(c => SETS[c.art]).map(lookKey); for (const a in SETS) { const t = tex[SETS[a].name]; if (!n.includes(+a) && t) { t.dispose(); delete tex[SETS[a].name]; } }
     for (const [key, t] of worn) if (!k.includes(key)) { t.dispose(); t.image.width = t.image.height = 0; worn.delete(key); }
   };

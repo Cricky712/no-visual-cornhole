@@ -378,9 +378,9 @@ function startTaunt(t, i, list = TAUNTS, re, far) {
 function bubble(id, a, text) { const e = $(id); if (!text) { e.hidden = true; return; } e.hidden = false; if (e.textContent !== text) e.textContent = text; const v = a.userData.J.head.getWorldPosition(V3()); v.y += 0.6; v.project(cam); const w = e.offsetWidth / 2 + 6; e.style.left = clamp((v.x * 0.5 + 0.5) * sw, w, sw - w) + 'px'; e.style.top = Math.max(e.offsetHeight + 84, (0.5 - v.y * 0.5) * sh) + 'px'; }
 function stepTaunt(dt) {
   const q = S.tnt; q.t += dt; const turnTo = (a, w) => { const d = w - a.rotation.y; a.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 8); }, f = a => a.userData.team ? 1.15 : -1.15;
-  turnTo(q.a, f(q.a)); turnTo(q.b, f(q.b) * 0.85); Character.pose(q.a, q.t < 2 ? q.say[0] : 'stand', dt); Character.pose(q.b, q.t < 1.5 ? 'stand' : q.re[0], dt);
+  turnTo(q.a, f(q.a)); turnTo(q.b, f(q.b) * 0.85); { const A = q.a.userData, B = q.b.userData; A.talk = q.t > 0.25 && q.t < 1.9; B.talk = q.t > 1.7 && q.t < 2.9; A.mood = q.t > 2 ? 'half' : ''; B.mood = q.t > 0.7 && q.t < 1.5 ? 'angry' : ''; } Character.pose(q.a, q.t < 2 ? q.say[0] : 'stand', dt); Character.pose(q.b, q.t < 1.5 ? 'stand' : q.re[0], dt);
   bubble('sayA', q.a, q.t > 0.25 && q.t < 2.3 ? q.say[1] : ''); bubble('sayB', q.b, q.t > 1.7 ? q.re[1] : ''); if (q.t > 0.4 && !q.oo) { q.oo = 1; S.cheer = Math.max(S.cheer, 1); Sound.play('cheer', 0.22, { room: 0.6, rate: 0.9 }); }
-  if (q.t > 3.1) { bubble('sayA'); bubble('sayB'); S.phase = q.back; S.wait = Math.max(0.6, q.wait || 0); S.tnt = null; place(); hud(); guide(); if (q.first) call('Pressure’s on', `${cfg(1 - q.team).name}’s next meter runs faster`, 1300); }
+  if (q.t > 3.1) { [q.a, q.b].forEach(a => { a.userData.talk = false; a.userData.mood = ''; }); bubble('sayA'); bubble('sayB'); S.phase = q.back; S.wait = Math.max(0.6, q.wait || 0); S.tnt = null; place(); hud(); guide(); if (q.first) call('Pressure’s on', `${cfg(1 - q.team).name}’s next meter runs faster`, 1300); }
 }
 /* ---------- disappointed: the button, and the same reaction on its own after a throw that scores nothing ---------- */
 const UPSET = ['Aw, man!', 'Dang it!', 'Not again!', 'So close!', 'I had that!', 'Come on!'], sadKey = () => M.round + ':' + M.thrown;
@@ -475,6 +475,7 @@ function step(dt) {
     if (S.phase === 'over') p = u.team === M.cur ? 'party' : u.active ? 'sad' : 'stand'; else if (S.phase === 'edit') p = S.tab === 'moves' ? 'party' : 'hold'; else if (S.phase === 'home') p = 'hold';
     else if (u.active) { p = 'hold'; if (on) { if (meterOn() || S.phase === 'aim' || S.phase === 'cpu') p = 'aim'; else if (S.phase === 'swing' || S.phase === 'fly') { p = 'throw'; k = S.shot.k; } else if (S.phase === 'show') p = S.big2 ? 'party' : S.happy ? 'hold' : 'sad'; } else if (M.thrown[u.team] >= 4) p = 'stand'; }
     else if (party && M.fmt > 1) p = u.team === M.cur ? 'party' : 'stand';
+    u.talk = false; u.mood = M && S.phase === 'show' && u.team !== M.cur && u.active ? (S.big2 ? 'shock' : S.low ? 'grin' : '') : '';   // the other side sees it too
     if (p !== 'hold' && p !== 'aim' && p !== 'throw') { u.stack.forEach(m => m.visible = false); u.right.visible = false; } Character.pose(a, p, dt, k); const wl = on && S.type === 'roll' && S.phase !== 'edit' ? 0.8 : 0; if (u.right.visible && u.wl !== wl) { u.wl = wl; Arena.loadHeld(u.right, wl); }
     if (S.phase === 'edit') a.rotation.y = S.spin || 0; else { let w = u.face || 0; if (S.phase === 'show' && S.low && on && S.wait < 1.3) w = M.cur ? 0.35 : -0.35; if (party && on && S.wait < 1.45) w = M.cur ? 0.35 : -0.35; if (S.phase === 'home') w = -0.3; const d = w - a.rotation.y; a.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 6); }
   });
