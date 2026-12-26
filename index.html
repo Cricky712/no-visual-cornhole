@@ -26,6 +26,29 @@ h2{font:400 31px/1.05 var(--show)}
 </style>
 </head>
 <body>
+<!-- opening logo film: plays while the game loads behind it -->
+<style>
+#intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 46%,#0c1b28,#060b10 62%,#04080c);transition:opacity .6s;touch-action:manipulation;cursor:pointer}#intro.out{opacity:0;pointer-events:none}
+#intro video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,min(177.8vh,186vw));aspect-ratio:16/9;max-width:none;-webkit-mask:linear-gradient(#0000,#000 5%,#000 95%,#0000);mask:linear-gradient(#0000,#000 5%,#000 95%,#0000)}
+@media(min-aspect-ratio:16/10){#intro video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.8vh);-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}
+#intro button{position:absolute;min-height:48px;padding:8px 20px;font:700 17px/1 Barlow,system-ui,sans-serif;color:#e8f4ff;background:#0b1c2ccc;border:1.5px solid #7fb8e6aa;border-radius:24px;cursor:pointer}#inSkip{right:16px;bottom:calc(20px + env(safe-area-inset-bottom))}#inSnd{left:16px;bottom:calc(20px + env(safe-area-inset-bottom))}#intro button[hidden]{display:none}
+</style>
+<div id="intro" role="region" aria-label="No Visual Production intro"><video src="people/intro.mp4" poster="" playsinline preload="auto" disablepictureinpicture tabindex="-1"></video><button id="inSnd" hidden>Tap for sound</button><button id="inSkip">Skip</button></div>
+<script>
+(() => {
+  const box = document.getElementById('intro'), v = box.querySelector('video'), snd = document.getElementById('inSnd'), skip = document.getElementById('inSkip'); let done = false, seen = -1, still = 0, off = false, test = false;
+  try { off = JSON.parse(localStorage.getItem('sundown.v1') || '{}').sound === false; test = !!localStorage.getItem('nv.intro'); } catch (e) {}
+  const end = now => { if (done) return; done = true; clearInterval(watch); removeEventListener('keydown', keys, true); const a = v.volume, t0 = performance.now(), f = setInterval(() => { const k = (performance.now() - t0) / 500; try { v.volume = Math.max(0, a * (1 - k)); } catch (e) {} if (k >= 1) { clearInterval(f); v.pause(); v.removeAttribute('src'); v.load(); box.remove(); } }, 40); box.classList.add('out'); };
+  const keys = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); end(); } };
+  const watch = setInterval(() => { if (document.hidden) return; if (v.currentTime === seen) { still += 0.5; if (still >= 6) end(); } else { still = 0; seen = v.currentTime; } }, 500);      // a video that cannot load or play never blocks the game
+  if (navigator.webdriver && !test) { clearInterval(watch); done = true; box.remove(); return; }
+  const picture = () => { v.poster = 'people/intro_end.webp'; snd.hidden = true; setTimeout(end, 2200); };
+  const unmute = () => { v.muted = false; snd.hidden = true; const p = v.play(); if (p) p.catch(() => {}); };
+  skip.onclick = e => { e.stopPropagation(); end(); }; box.onclick = () => { if (!done && v.muted && !off) unmute(); }; v.onended = end; v.onerror = end; addEventListener('keydown', keys, true);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return picture();
+  v.muted = off; const go = v.play(); if (go) go.catch(e => { if (done || e.name === 'AbortError') return; v.muted = true; v.play().then(() => { snd.hidden = off; }, picture); });      // browsers only allow sound after a tap, so it starts silent when it has to
+})();
+</script>
 <style>
 #app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
 #bar{display:flex;gap:8px;padding:8px 10px;background:var(--teal);align-items:center}
