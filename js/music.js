@@ -1,4 +1,5 @@
-/* The soundtrack: an original 16-bar funk-pop loop, written as note lists and rendered once on the phone. */
+/* The soundtrack: seven original songs made for this game. Six are recordings in music/, streamed one at a time; "Backyard Funk" is a
+   16-bar loop written as note lists and rendered once on the phone, so there is music even if a recording cannot load. */
 const Music = (() => {
   const BPM = 112, BEAT = 60 / BPM, BARS = 16, LEN = BARS * 4 * BEAT, TAIL = 1.2, RATE = 32000, hz = n => 440 * 2 ** ((n - 69) / 12);
   const CH = { Am: [57, [60, 64, 67, 71]], F: [53, [60, 64, 65, 69]], C: [48, [60, 64, 67, 71]], G: [55, [59, 62, 65, 67]], Dm: [50, [60, 62, 65, 69]], E: [52, [59, 62, 64, 68]], Em: [52, [59, 62, 64, 67]] };
@@ -26,8 +27,23 @@ const Music = (() => {
     const raw = await X.startRendering(), n = LEN * RATE | 0, buf = new (self.AudioBuffer)({ numberOfChannels: 2, length: n, sampleRate: RATE }); let pk = 0;
     for (let c = 0; c < 2; c++) { const s = raw.getChannelData(c), d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = s[i]; for (let i = n; i < s.length; i++) d[i - n] += s[i]; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); } for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= 0.9 / pk; } return buf;   // the last echoes wrap round, so the loop has no gap
   }
-  let gain, busy = false, want = 0;
-  async function start(AC) { if (gain || busy) return; busy = true; try { const b = await render(), s = AC.createBufferSource(); gain = AC.createGain(); gain.gain.value = 0; s.buffer = b; s.loop = true; s.connect(gain).connect(AC.destination); s.start(); level(want); } catch (e) { console.warn('music', e); } busy = false; }
-  function level(v) { want = v; if (gain) gain.gain.setTargetAtTime(v * v * 0.6, gain.context.currentTime, 0.25); }
-  return { start, level, render, LEN };
+  const SONGS = [['festival', 'Festival Lights', 'Progressive house'], ['neon', 'Neon Boards', 'Future bass'], ['airmail', 'Airmail Special', 'Trance'], ['tropic', 'Sunset Slide', 'Tropical house'], ['bagger', 'Four Bagger', 'Drum and bass'], ['cutshot', 'Cut Shot', 'Bass house'], ['funk', 'Backyard Funk', 'Funk']];
+  const LOUD = 0.6, bad = new Set(); let AC, gain, el, loop, loopBuf, want = 0, pick = 'mix', cur = '', queue = [], turn = 0, tm = 0, tell = () => {};
+  const title = id => (SONGS.find(q => q[0] === id) || ['', ''])[1];
+  function upNext() {                                         // shuffle: every song once before any comes round again
+    if (pick !== 'mix' && !bad.has(pick)) return pick; queue = queue.filter(q => !bad.has(q)); if (!queue.length) { queue = SONGS.map(q => q[0]).filter(q => !bad.has(q) && q !== cur); for (let i = queue.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; } } return queue.shift() || 'funk';
+  }
+  function halt() { clearTimeout(tm); if (loop) { try { loop.stop(); } catch (e) {} loop = null; } if (el) el.pause(); }
+  async function play(id) {
+    const me = ++turn; halt(); cur = id; tell();
+    if (id === 'funk') { try { loopBuf = loopBuf || await render(); } catch (e) { console.warn('music', e); return; } if (me !== turn || want <= 0) return; loop = AC.createBufferSource(); loop.buffer = loopBuf; loop.loop = true; loop.connect(gain); loop.start(); if (pick === 'mix') tm = setTimeout(() => me === turn && play(upNext()), loopBuf.duration * 3000); return; }
+    if (!el) { el = new Audio(); el.preload = 'auto'; AC.createMediaElementSource(el).connect(gain); el.onended = () => play(upNext()); el.onerror = () => { if (el.dataset.id !== cur) return; bad.add(cur); play(upNext()); }; }
+    el.dataset.id = id; el.src = 'music/' + id + '.mp3'; el.loop = false; try { await el.play(); } catch (e) { if (me === turn && e && e.name === 'NotAllowedError') cur = ''; }      // not allowed until the next tap; wake() tries again
+  }
+  function start(ac) { if (!gain) { AC = ac; gain = AC.createGain(); gain.gain.value = 0; gain.connect(AC.destination); level(want); } if (want > 0 && !cur) play(upNext()); }
+  function level(v) { const was = want; want = v; if (!gain) return; gain.gain.setTargetAtTime(v * v * LOUD, AC.currentTime, 0.25); if (v <= 0 && was > 0) { turn++; const t = turn; setTimeout(() => { if (t === turn) { halt(); cur = ''; tell(); } }, 700); } }
+  function choose(id) { pick = id === 'mix' || SONGS.some(q => q[0] === id) ? id : 'mix'; queue = []; if (gain && want > 0 && pick !== 'mix' && pick !== cur) play(pick); }
+  const next = () => { if (!gain || want <= 0) return; if (pick === 'mix') return play(upNext()); const L = SONGS.map(q => q[0]), i = L.indexOf(cur); pick = L[(i + 1) % L.length]; play(pick); };
+  const rest = off => { if (!el || !cur || cur === 'funk') return; off ? el.pause() : want > 0 && el.play().catch(() => {}); };   // the app was hidden or came back
+  return { start, level, render, LEN, SONGS, choose, next, rest, get pick() { return pick; }, get cur() { return cur; }, now: () => title(cur), watch: f => { tell = f; } };
 })();

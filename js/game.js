@@ -22,7 +22,7 @@ const TYPES = {
 };
 const TRICK = ['airmail', 'cut', 'roll', 'sticky', 'soap', 'one'], CLOCK = 20;   // everything but the slide is a 3-tap combo; seconds allowed for each throw
 const HID = ['soap', 'one', 'sticky'], SPSHOT = ['soap', 'one'], OWN = ['push', 'knockout', 'soap', 'one'];   // specials that are a shot of their own
-const PACE = { easy: ['Relaxed', 1], fast: ['Fast', 1.55], pro: ['Lightning', 2.05] };
+const PACE = 1.55;                                            // how fast the bar runs for everyone; Touch, Aim, Luck, bags and specialties change it from there
 const TAUNTS = [['point', 'That one’s mine.'], ['shush', 'Quiet, please.'], ['brush', 'Light work.'], ['party:1', 'Too easy.'], ['look', 'Where’d your bag go?'], ['yawn', 'Wake me when it’s close.'], ['wave', 'Bye-bye!'], ['bow', 'You’re welcome.'], ['party:2', 'Beep boop. Hole.']];
 const COMEBACK = [['shrug', 'If you say so.'], ['laugh', 'Ha! Okay.'], ['nope', 'Not today.'], ['clap', 'Cute. Now throw.']];
 const LEVELS = { easy: ['Easy', 0.45, 0.165], pro: ['Pro', 0.22, 0.08], legend: ['Legend', 0.05, 0.022] };
@@ -30,7 +30,7 @@ const LEVELS = { easy: ['Easy', 0.45, 0.165], pro: ['Pro', 0.22, 0.08], legend: 
 /* ---------- saved data: this browser first, then the viewer's private store so it follows them ---------- */
 const FIST = '<path d="M3 9h5l3-2v10l-3-2H3M21 9h-5l-3-2v10l3-2h5M12 3v1M8 3l1 1.5M16 3l-1 1.5"/>';
 const KEY = 'sundown.v1';
-let save = { chars: {}, team: [['p-steve', 'p-chloe'], ['p-skeeter', 'p-kimmy']], look: 'finals', fmt: 1, opp: 'cpu', mates: 'me', pace: 'fast', line: '', gfx: 'auto', level: 'easy', to: 21, guide: true, sound: true, music: true, mvol: 0.6, bestRun: 0, wins: 0, duo: 0, st: {}, pend: null, cid: '', met: false };
+let save = { chars: {}, team: [['p-steve', 'p-chloe'], ['p-skeeter', 'p-kimmy']], look: 'finals', fmt: 1, opp: 'cpu', mates: 'me', song: 'mix', prInf: true, prClk: 0, line: '', gfx: 'auto', level: 'easy', to: 21, guide: true, sound: true, music: true, mvol: 0.6, bestRun: 0, wins: 0, duo: 0, st: {}, pend: null, cid: '', met: false };
 try { if (localStorage.getItem(KEY) !== null) save.met = true; const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (o.p && !o.team) { save.team[0][0] = o.p[0]; if (o.p[1] !== o.p[0]) save.team[1][0] = o.p[1]; } delete o.p; Object.assign(save, o); save.fmt = save.fmt > 1 ? 2 : 1; save.team = save.team.map(t => t.slice(0, 2)); } catch (e) {}
 { const z = save.chars['p-cizzor']; if (z && z.special === 2) z.special = 7; }   // his edited copy keeps up with his new specialty
 { // names that changed, then fill any seat whose player is no longer in the game
@@ -298,7 +298,8 @@ function newMatch(mode, keep, net, stage) {
 }
 /* Every throw adds 25 to a side's special bar, and it carries over between rounds.
    A Skill Shot costs 25, a taunt 50 and an Ultimate all 100. Practice is free. */
-const GAIN = 25, SKILL = 25, TAUNT = 50, EARS = 20, ULT = 100, isSkill = k => ['airmail', 'cut', 'roll'].includes(k), has = (t, n) => M.mode === 'practice' || M.pl[t].charge >= n, powered = t => has(t, ULT);
+const free = () => M.mode === 'practice' && save.prInf !== false;     // practice with unlimited specials
+const GAIN = 25, SKILL = 25, TAUNT = 50, EARS = 20, ULT = 100, isSkill = k => ['airmail', 'cut', 'roll'].includes(k), has = (t, n) => free() || M.pl[t].charge >= n, powered = t => has(t, ULT);
 const costOf = o => o.power ? ULT : isSkill(o.type) ? SKILL : 0, ultOn = () => !!S.armed;
 /* ---------- the bag spin: before every game someone spins a bag on the board, and the side its top seam points to throws first ---------- */
 const SPIN = { go: 0.9, stop: 3.5, end: 5.3, s: 0.52 };
@@ -357,7 +358,7 @@ function place() {
   });
 }
 function turn() {
-  S.phase = isCpu(M.cur) ? 'cpu' : 'aim'; S.armed = null; S.ai = null; S.big = false; S.clock = CLOCK; setHole(false); if (S.phase === 'aim') { if (HID.includes(S.type) || (isSkill(S.type) && !has(M.cur, SKILL))) S.type = 'slide'; const v = S.type + M.cur; if (S.aimFor !== v) pickType(S.type, true); }
+  S.phase = isCpu(M.cur) ? 'cpu' : 'aim'; S.armed = null; S.ai = null; S.big = false; S.clock = M.mode === 'practice' && save.prClk ? save.prClk : CLOCK; setHole(false); if (S.phase === 'aim') { if (HID.includes(S.type) || (isSkill(S.type) && !has(M.cur, SKILL))) S.type = 'slide'; const v = S.type + M.cur; if (S.aimFor !== v) pickType(S.type, true); }
   let w = [0, 0, 0]; if (M.gust === M.cur) w = [(Math.random() < 0.5 ? -1 : 1) * 9, 0, 0]; S.world.wind = w.slice();
   place(); hud(); guide();
   const who = M.cur + '-' + seatUp(); if (M.mode !== 'practice' && S.lastCur !== who && !isCpu(M.cur) && (M.mode === 'two' || M.mode === 'net' || M.fmt > 1)) call(cfg(M.cur).name, 'You’re up', 900); S.lastCur = who;
@@ -366,17 +367,18 @@ function setHole(big) { S.world.holeR = big ? B.holeR * 1.6 : B.holeR; W.board.v
 
 /* ---------- heads-up display ---------- */
 function hud() {
+  pracChips();
   endUI();
   const pts = live();
   const prac0 = M.mode === 'practice', z2 = v => String(v).padStart(2, '0');
-  $('score').innerHTML = `<div class="tb"><p><span>${prac0 ? `Practice. Streak ${M.stat.run}, best ${save.bestRun}` : 'Round ' + M.round}</span><span>${prac0 ? 'Points' : 'Now'}</span>${prac0 ? '' : '<span>Total</span>'}</p>` + M.pl.map((p, i) => { const c = cfg(i); return `<div class="${i === M.cur && (S.phase !== 'spin' || S.spn && S.spn.t >= SPIN.stop) ? 'on' : ''}"><i style="background:${esc(c.bag)}"></i><span class="${jit(i) ? 'nv' : ''}">${jit(i) ? '<svg viewBox="0 0 24 24" aria-label="Nervous"><path d="M12 2s7 8.500 7 13a7 7 0 0 1-14 0c0-4.500 7-13 7-13z"/></svg>' : ''}${esc(c.name)}${npcOf(i) ? ' <small>CPU</small>' : ''}</span><em>${prac0 ? `${M.stat.made}/${M.stat.n} in` : `<u class="${p.charge >= 100 ? 'on' : ''}">${p.charge}%</u>` + [0, 1, 2, 3].map(k => `<b class="${k < 4 - M.thrown[i] ? '' : 'x'}"></b>`).join('')}</em><strong>${z2(prac0 ? M.stat.pts : pts[i])}</strong>${prac0 ? '' : `<strong>${z2(p.score)}</strong>`}</div>`; }).join('') + `</div>${prac0 ? '' : '<div id="clk" role="timer" aria-label="Shot clock"></div>'}`; clockUI();
+  $('score').innerHTML = `<div class="tb"><p><span>${prac0 ? `Practice. Streak ${M.stat.run}, best ${save.bestRun}` : 'Round ' + M.round}</span><span>${prac0 ? 'Points' : 'Now'}</span>${prac0 ? '' : '<span>Total</span>'}</p>` + M.pl.map((p, i) => { const c = cfg(i); return `<div class="${i === M.cur && (S.phase !== 'spin' || S.spn && S.spn.t >= SPIN.stop) ? 'on' : ''}"><i style="background:${esc(c.bag)}"></i><span class="${jit(i) ? 'nv' : ''}">${jit(i) ? '<svg viewBox="0 0 24 24" aria-label="Nervous"><path d="M12 2s7 8.500 7 13a7 7 0 0 1-14 0c0-4.500 7-13 7-13z"/></svg>' : ''}${esc(c.name)}${npcOf(i) ? ' <small>CPU</small>' : ''}</span><em>${prac0 ? `${M.stat.made}/${M.stat.n} in` : `<u class="${p.charge >= 100 ? 'on' : ''}">${p.charge}%</u>` + [0, 1, 2, 3].map(k => `<b class="${k < 4 - M.thrown[i] ? '' : 'x'}"></b>`).join('')}</em><strong>${z2(prac0 ? M.stat.pts : pts[i])}</strong>${prac0 ? '' : `<strong>${z2(p.score)}</strong>`}</div>`; }).join('') + `</div>${prac0 && !save.prClk ? '' : '<div id="clk" role="timer" aria-label="Shot clock"></div>'}`; clockUI();
   const w = S.world.wind, sp = Math.hypot(w[0], w[2]); $('mph').textContent = Math.round(sp * 2.237) + ' mph fan'; $('vane').style.transform = `rotate(${Math.atan2(w[0], -w[2])}rad)`;
   const aim = S.phase === 'aim', prac = M.mode === 'practice';
-  const mt = M.mode === 'net' ? myTeam() : isCpu(M.cur) ? 0 : M.cur, myBar = prac ? 0 : M.pl[mt].chs[mySeat(mt)], ready = prac || myBar >= ULT, sl = $('pows').scrollLeft, keys = Object.keys(POW).filter(k => !prac || k !== 'gust');
+  const mt = M.mode === 'net' ? myTeam() : isCpu(M.cur) ? 0 : M.cur, fr = free(), myBar = fr ? 0 : M.pl[mt].chs[mySeat(mt)], ready = fr || myBar >= ULT, sl = $('pows').scrollLeft, keys = Object.keys(POW).filter(k => !prac || k !== 'gust');
   $('pows').innerHTML = keys.map((k, i) => `<button class="pow" data-k="${k}" data-i="${i}" aria-pressed="${!!S.armed && S.armed.k === k}" ${aim && ready ? '' : 'disabled'}>${ico(POW[k].i)}${POW[k].s || POW[k].n}</button>`).join(''); $('pows').scrollLeft = sl;
-  $('charge').hidden = false; $('charge').classList.toggle('full', ready); $('chTxt').innerHTML = prac ? '<b>Ultimate</b> Free in practice' : ready ? '<b>Ultimate</b> Ready! One tap, can’t miss' : (M.fmt > 1 ? '<b>Your ultimate</b> Needs 100%' : '<b>Ultimate</b> Needs 100%'); $('chPct').textContent = prac ? '' : myBar + '%'; $('skT').innerHTML = `<b>Skill Shots</b> ${prac ? 'Free in practice' : '25% and the 3x combo'}`; $('chBar').style.width = (prac ? 100 : myBar) + '%';
+  $('charge').hidden = false; $('charge').classList.toggle('full', ready); $('chTxt').innerHTML = fr ? '<b>Ultimate</b> Free in practice' : ready ? '<b>Ultimate</b> Ready! One tap, can’t miss' : (M.fmt > 1 ? '<b>Your ultimate</b> Needs 100%' : '<b>Ultimate</b> Needs 100%'); $('chPct').textContent = fr ? '' : myBar + '%'; $('skT').innerHTML = `<b>Skill Shots</b> ${fr ? 'Free in practice' : '25% and the 3x combo'}`; $('chBar').style.width = (fr ? 100 : myBar) + '%';
   const isCut = S.type === 'cut'; $('shapeTxt').textContent = isCut ? curveTxt() : S.type === 'slide' ? `${angTxt()} · ${trajTxt()} trajectory` : `${Math.round(S.loft)}° · ${curveTxt()}`; $('cutRows').hidden = !isCut; $('curveRow').hidden = $('loftRow').hidden = isCut; $('angRow').hidden = S.type !== 'slide' || !!(S.armed && OWN.includes(S.armed.k)); { const rn = Math.max(0.2, B.holeS - S.aim[1]), b0 = S.aim[0] + rn * Math.tan(S.ang * Math.PI / 180), lim = v => clamp(Math.floor(Math.atan(Math.max(0, v) / rn) * 180 / Math.PI), 0, 18); $('ang').max = Math.max(S.ang, lim(0.2 + b0)); $('ang').min = Math.min(S.ang, -lim(0.2 - b0)); } $('ang').value = S.ang; $('ang').disabled = !aim; $('oAng').textContent = angTxt(); { const mid = !['aim', 'cpu'].includes(S.phase); $('shape').style.display = mid ? 'none' : ''; $('pows').hidden = !$('shape').hidden && !mid; }   /* sliders get out of the way so the power bar has room */ $('cutA').value = S.cutA; $('cutD').value = S.cutD; $('oCutA').textContent = S.cutA + '°'; $('oCutD').textContent = CUTD(S.cutD).replace(' cut', ''); $('cutA').disabled = $('cutD').disabled = !aim; document.querySelectorAll('#cutDir button').forEach(b => { b.setAttribute('aria-pressed', (b.dataset.v === '-1') === (S.curve < 0)); b.disabled = !aim; }); $('oLoft').textContent = Math.round(S.loft) + '° ' + trajTxt(); $('oCurve').textContent = curveTxt(); $('loft').value = S.loft; $('curve').value = S.curve;
-  $('types').innerHTML = Object.entries(TYPES).filter(([k]) => !HID.includes(k)).map(([k, v]) => `<button data-k="${k}" aria-pressed="${S.type === k && !(S.armed && OWN.includes(S.armed.k))}" ${aim && (!isSkill(k) || S.armed || has(M.cur, SKILL)) ? '' : 'disabled'} class="${isSpec(k) ? 'spec' : ''}">${ico(v.i)}<span>${v.n}<small>${isSkill(k) ? prac ? '3x combo' : '25%' : 'Free'}</small></span>${isSpec(k) ? '<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.6 5.7 21.500l1.600-7.2L2 9.6 9 9z"/></svg>' : ''}</button>`).join('');
+  $('types').innerHTML = Object.entries(TYPES).filter(([k]) => !HID.includes(k)).map(([k, v]) => `<button data-k="${k}" aria-pressed="${S.type === k && !(S.armed && OWN.includes(S.armed.k))}" ${aim && (!isSkill(k) || S.armed || has(M.cur, SKILL)) ? '' : 'disabled'} class="${isSpec(k) ? 'spec' : ''}">${ico(v.i)}<span>${v.n}<small>${isSkill(k) ? fr ? '3x combo' : '25%' : 'Free'}</small></span>${isSpec(k) ? '<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.6 5.7 21.500l1.600-7.2L2 9.6 9 9z"/></svg>' : ''}</button>`).join('');
   document.querySelectorAll('#side button').forEach(b => { b.setAttribute('aria-pressed', (b.dataset.v === '1') === S.stick); b.disabled = !aim || ['sticky', 'soap', 'one'].includes(S.type); }); $('loft').disabled = $('curve').disabled = !aim;
   const h = $('hint'); h.innerHTML = '<b></b><span></span>'; const say = (a, b) => { h.children[0].textContent = a; h.children[1].textContent = b; };
   if (S.phase === 'power') say('Power', comboOn() ? 'Tap between 90 and 100. Combo is next.' : pushy() ? S.loft < 40 ? 'Up to 100 pushes one in. Over 100 sends both.' : 'Trajectory is too high to push both in.' : 'Tap between 90 and 100.'); else if (S.phase === 'one') say(TYPES[S.type].n, 'Tap on each white mark, 3 in a row.'); else if (S.phase === 'line') say('Line', 'Tap on the white line. Early pulls right, late left.');
@@ -391,7 +393,7 @@ const CUTD = d => d < 2 ? 'tiny cut' : d < 4 ? 'short cut' : d < 7 ? 'medium cut
 const curveTxt = () => S.type === 'cut' ? `${S.cutA}° ${S.curve < 0 ? 'left' : 'right'}, ${CUTD(S.cutD)}` : S.curve ? (S.curve < 0 ? 'Hooks left ' : 'Hooks right ') + Math.abs(S.curve) : 'Straight';
 const live = () => { const r = [0, 0]; S.world.bags.forEach(b => r[b.owner] += Phys.points(b)); return r; };
 /* ---------- shot clock ---------- */
-const clocked = () => M && M.mode !== 'practice' && (S.phase === 'aim' || S.phase === 'replay' || meterOn() || (S.phase === 'cpu' && M.mode === 'net' && !M.solo && !bot(M.cur)));
+const clocked = () => M && (M.mode !== 'practice' || save.prClk > 0) && (S.phase === 'aim' || S.phase === 'replay' || meterOn() || (S.phase === 'cpu' && M.mode === 'net' && !M.solo && !bot(M.cur)));
 function clockUI() { const e = $('clk'); if (!e) return; const on = clocked(), n = Math.max(0, Math.ceil(S.clock)); e.textContent = on ? n : ''; e.classList.toggle('low', on && n <= 5); }
 function runClock(dt) {
   if (M && M.vote) return;                                    // the shot clock waits during a vote
@@ -401,6 +403,7 @@ function runClock(dt) {
 function expire(far) {                                        // out of time: that bag is lost
   if (M.mode === 'net') { M.tn++; if (!far) Net.send({ t: 'shot', n: M.tn, late: 1 }); }
   if (S.phase === 'replay') S.world.bags.forEach((b, i) => { Arena.drape(S.meshes[i], b.p); S.meshes[i].visible = !b.gone && !b.sunk; });
+  if (M.mode === 'practice') { M.stat.n++; M.stat.run = 0; }
   setHole(false); S.armed = null; $('taunts').hidden = true; M.thrown[M.cur]++; M.gust = null; S.bag = null; S.big2 = S.big3 = S.happy = false; S.low = true; S.lowS = false; S.phase = 'show'; S.wait = 2.2; SND.boo(); call('Time’s up', 'That bag is lost', 1300); hud(); guide();
 }
 setInterval(() => { if (document.hidden && !self.__hold && M && M.mode === 'net' && !M.solo) for (let i = 0; i < 60; i++) step(1 / 60); }, 1000);   // an online match keeps moving if someone switches apps
@@ -467,7 +470,7 @@ function showGuide(b) {
 const touchStat = () => cfg(M.cur);
 function startMeter() { $('taunts').hidden = true; S.phase = 'power'; S.hold = 0; S.mt = 0; S.pos = 0; S.combo = 0; hud(); meterUI(); guide(); SND.tap(); }
 function runMeter(dt) {
-  const c = touchStat(), st = S.armed && S.armed.k === 'steady', k = PACE[save.pace] ? PACE[save.pace][1] : 1.55, Y = TYPES[S.type];
+  const c = touchStat(), st = S.armed && S.armed.k === 'steady', k = PACE, Y = TYPES[S.type];
   const sp = (S.phase === 'line' ? (1.22 - soft(c.aim) * 0.1) * (1 + (k - 1) * 0.35) : (1.16 - soft(c.touch) * 0.09) * k * (Y.fast || 1) * (S.phase === 'one' ? 0.92 + S.combo * 0.1 : 1.1)) * (st ? 0.5 : 1) * (isSpec(S.type) ? 0.68 : hardRoll() && S.phase === 'one' ? 1.1 : 1) * (M.press[M.cur] ? 1 + 0.25 * (1 - calmOf(cfg(M.cur))) : 1) * (1 - bagUp(c)) * 0.82;       // a calmer marker for everyone
   if (S.phase === 'line') { if (S.hold > 0) { S.hold -= dt; return; } S.pos = Math.max(0.5 - OVER, S.pos - dt * sp); return; }      // the marker falls back to the release line
   if (S.hold > 0) { S.hold -= dt; S.pos = S.mt = 0; return; }
@@ -522,7 +525,7 @@ function go(o, e, pure, far) {
     let near = 9; S.world.bags.forEach(q => { if (q.owner === M.cur || Phys.points(q) !== 1) return; const [x, t] = Phys.toBoard(...q.c), l = Math.hypot(x, t - B.holeS); if (l < near) { near = l; tgt = q; } });
     if (tgt) { const [x, t] = Phys.toBoard(...tgt.c); o = Object.assign({}, o, { aim: [x, t], loft: 42 }); }
   }
-  S.shot = { o, e, pure, tgt, k: 0 }; S.phase = 'swing'; const p = cur(); if (M.mode !== 'practice') p.charge = Math.max(0, p.charge - costOf(o));
+  S.shot = { o, e, pure, tgt, k: 0 }; S.phase = 'swing'; const p = cur(); if (!free()) p.charge = Math.max(0, p.charge - costOf(o));
   if (o.power) { SND.power(); if (o.power === 'bighole') setHole(true); if (o.power === 'gust') S.sendGust = true; if (isCpu(M.cur)) call(POW[o.power].n, `${cfg(M.cur).name}’s Ultimate`, 1200); }
   hud(); guide();
 }
@@ -554,7 +557,7 @@ function events() {
 function finish() {
   const b = S.bag; S.world.bags.forEach(q => { if (!q.asleep && !q.inHole) { q.asleep = true; q.q.set(q.p); q.v.fill(0); q.vc = [0, 0, 0]; q.sp = 0; } });
   if (b.ground && b.landed && !b.inHole) { const [, s, h] = Phys.toBoard(...b.c); if (h > 0 && s > 0 && s < B.L) { b.gone = true; b.c = [99, 0, 0]; S.meshes[S.world.bags.indexOf(b)].visible = false; } }
-  const p = cur(); if (M.mode !== 'practice') p.charge = Math.min(100, p.charge + GAIN); const pt = Phys.points(b), c = cfg(M.cur), now = live(), net = now[M.cur] - S.before[M.cur]; S.last = S.rec; S.lastN = S.world.bags.length;
+  const p = cur(); if (!free()) p.charge = Math.min(100, p.charge + GAIN); const pt = Phys.points(b), c = cfg(M.cur), now = live(), net = now[M.cur] - S.before[M.cur]; S.last = S.rec; S.lastN = S.world.bags.length;
   if (b.inHole && b.ahead && b.ahead.inHole) call('Both in!', b.ahead.owner === b.owner ? '6 points' : 'Theirs counts for them', 1300);
   if (!b.inHole) { if (net >= 3) call('Pushed it in!', '+' + net); else if (S.shot.pure && pt) call('Pure', 'Perfect release'); else if (pt) call('On the board', '1 point', 900); else call(b.ground && !b.landed ? (Phys.toBoard(...b.c)[1] < 0.2 ? 'Short' : 'Off the deck') : 'Slid off', 'No points', 900); }
   if (M.mode === 'practice') { const t = M.stat; t.n++; t.pts += Math.max(0, net); if (b.inHole) { t.made++; if (++t.run > save.bestRun) { save.bestRun = t.run; store(); } } else t.run = 0; }
@@ -899,9 +902,9 @@ function openMenu() {
   const dome = '<svg viewBox="0 0 38 24" aria-hidden="true"><ellipse cx="19" cy="8" rx="17" ry="6"/><ellipse cx="19" cy="9" rx="9" ry="2.500"/><path d="M2 8v9c0 3 8 6 17 6s17-3 17-6V8M9 13v8M19 14v9M29 13v8"/></svg>';
   sheet('menu', setHead('Game settings') + `<div id="cfg"><div class="top"><button id="mHow">${i('<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.8.400-1 .9-1 1.700M12 17h.01"/>')}How to play</button><button id="mChars">${i('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>')}Characters</button><button id="mMode">${i('<path d="M4 8h15l-4-4M20 16H5l4 4"/>')}Change game</button><button id="mHome">${i('<path d="M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6"/>')}Main menu</button></div>
   <div class="pan">Arena look${seg('look', Object.entries(Arena.LOOKS).map(([k, t]) => [k, `${dome}${t.label}<small>${t.note}</small>`]), 'lk')}</div>
-  <div class="pan">Meter speed${seg('pace', Object.entries(PACE).map(([k, v]) => [k, v[0]]))}</div>
+  ${M.mode === 'practice' ? pracRow() : ''}
   <div class="pan">Graphics${seg('gfx', [['auto', 'Auto'], ['smooth', 'Smooth'], ['sharp', 'Sharp']])}</div>
-  <div class="pan">Slide guide${seg('guide', [[true, 'On'], [false, 'Off']], 'sw2').replace('data-v="true"', 'data-v="1"').replace('data-v="false"', 'data-v="0"')}</div>${musicRow()}<claude-share></claude-share></div>`); segs(openMenu); musicBind();
+  <div class="pan">Slide guide${seg('guide', [[true, 'On'], [false, 'Off']], 'sw2').replace('data-v="true"', 'data-v="1"').replace('data-v="false"', 'data-v="0"')}</div>${musicRow()}<claude-share></claude-share></div>`); segs(openMenu); musicBind(); if (M.mode === 'practice') pracBind();
   $('mHow').onclick = openHow; $('mChars').onclick = openChars; $('mMode').onclick = openModes; $('mHome').onclick = goHome;
 }
 function openHow() {
@@ -1152,11 +1155,23 @@ function cropper(file) {
   }; im.src = u;
 }
 
+/* ---------- practice options, and the way home ---------- */
+const PCLK = [0, 30, 20, 15, 10], pracRow = () => `<div class="pan">Unlimited specials<div class="seg sw2" data-p="prInf"><button data-v="1" aria-pressed="${save.prInf !== false}">On</button><button data-v="0" aria-pressed="${save.prInf === false}">Off</button></div><small>${save.prInf === false ? 'Fill your bar with each throw, like in a real match.' : 'Use any skill shot or ultimate as often as you like.'}</small></div><div class="pan">Shot timer<div class="seg five" data-p="prClk">${PCLK.map(v => `<button data-v="${v}" aria-pressed="${(save.prClk || 0) === v}">${v ? v + ' s' : 'Off'}</button>`).join('')}</div></div>`;
+const pracBind = () => $('sheetIn').querySelectorAll('[data-p]').forEach(q => q.onclick = e => { const b = e.target.closest('button'); if (!b) return; pracSet(q.dataset.p, +b.dataset.v); keepScroll(openMenu); });
+function pracSet(k, v) { SND.tap(); save[k] = k === 'prInf' ? !!v : v; store(); if (!M || M.mode !== 'practice') return; if (k === 'prInf') { M.pl[0].chs = [0, 0]; if (S.phase === 'aim') { S.armed = null; setHole(false); pickType('slide'); } } S.clock = save.prClk || CLOCK; hud(); clockUI(); guide(); pracChips(); }
+function pracChips() { const e = $('prc'); if (!e) return; const on = !!M && M.mode === 'practice' && S.phase !== 'home' && S.phase !== 'edit'; e.hidden = !on; if (!on) return; const t = `${save.prInf !== false}|${save.prClk || 0}`; if (e.dataset.s === t) return; e.dataset.s = t; e.innerHTML = `<button data-k="prInf" aria-pressed="${save.prInf !== false}">Unlimited specials: ${save.prInf !== false ? 'On' : 'Off'}</button><button data-k="prClk" aria-pressed="${!!save.prClk}">Timer: ${save.prClk ? save.prClk + ' s' : 'Off'}</button>`; }
+function askHome() {
+  wake(); if (S.phase === 'home') return; if (S.phase === 'edit') return endEdit(false); if (M.mode === 'practice' || S.phase === 'over') return goHome();
+  const net = M.mode === 'net' && !M.solo; sheet('home', `<h2>Go to the main menu?</h2><p>${net ? 'You leave this match, and a computer player takes your place.' : 'This match ends and its score is not kept.'}${M.ranked ? ' It counts as a ranked loss.' : ''}${M.bet ? ` You lose the ${M.bet} Zello you put in.` : ''}</p><div class="list"><button class="primary" id="hmY">Main menu</button><button id="hmN">Keep playing</button></div>`); $('hmY').onclick = goHome; $('hmN').onclick = closeSheet;
+}
+$('bHome').onclick = askHome; $('prc').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); const k = b.dataset.k; pracSet(k, k === 'prInf' ? save.prInf === false : PCLK[(PCLK.indexOf(save.prClk || 0) + 1) % PCLK.length]); };
 /* ---------- music settings ---------- */
 const musicRow = () => { const two = (k, l) => `<div class="pan">${l}<div class="seg sw2" data-s="${k}"><button data-v="1" aria-pressed="${save[k]}">On</button><button data-v="0" aria-pressed="${!save[k]}">Off</button></div></div>`;
-  return `<div class="two">${two('music', 'Music')}${two('sound', 'Sound effects')}</div><div class="pan">Music volume<label class="vol" for="mv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 1.500 1.500 4.500 0 6M18.500 6.500c3 3 3 8 0 11"/></svg><input type="range" id="mv" min="0.1" max="1" step="0.05" value="${save.mvol}" aria-label="Music volume" ${save.music ? '' : 'disabled'}><output id="mvo">${Math.round(save.mvol * 100)}%</output></label></div>`; };
-const musicBind = () => { const v = $('mv'); if (v) { v.oninput = () => { save.mvol = +v.value; $('mvo').textContent = Math.round(save.mvol * 100) + '%'; Music.level(save.mvol); }; v.onchange = store; } };
-addEventListener('pointerup', () => wake()); addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
+  return `<div class="two">${two('music', 'Music')}${two('sound', 'Sound effects')}</div><div class="pan">Music volume<label class="vol" for="mv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 1.500 1.500 4.500 0 6M18.500 6.500c3 3 3 8 0 11"/></svg><input type="range" id="mv" min="0.1" max="1" step="0.05" value="${save.mvol}" aria-label="Music volume" ${save.music ? '' : 'disabled'}><output id="mvo">${Math.round(save.mvol * 100)}%</output></label></div>${save.music ? `<div class="pan">Song<div class="nowp"><span id="nowS">${Music.now() ? 'Now playing: ' + Music.now() : 'Starting…'}</span><button id="nxtS">Next song</button></div><div class="songs" id="songs"><button data-v="mix" aria-pressed="${Music.pick === 'mix'}">Shuffle<small>All seven songs</small></button>${Music.SONGS.map(q => `<button data-v="${q[0]}" aria-pressed="${Music.pick === q[0]}">${q[1]}<small>${q[2]}</small></button>`).join('')}</div></div>` : ''}`; };
+Music.choose(save.song || 'mix'); Music.watch(() => { const e = $('nowS'); if (e) e.textContent = Music.now() ? 'Now playing: ' + Music.now() : 'Starting…'; });
+const songMark = () => { save.song = Music.pick; store(); document.querySelectorAll('#songs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === Music.pick)); };
+const musicBind = () => { if ($('songs')) { $('songs').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); Music.choose(b.dataset.v); songMark(); }; $('nxtS').onclick = () => { wake(); Music.next(); songMark(); }; } const v = $('mv'); if (v) { v.oninput = () => { save.mvol = +v.value; $('mvo').textContent = Math.round(save.mvol * 100) + '%'; Music.level(save.mvol); }; v.onchange = store; } };
+addEventListener('pointerup', () => wake()); addEventListener('visibilitychange', () => { if (AC) { document.hidden ? AC.suspend() : AC.resume(); Music.rest(document.hidden); } });
 
 /* ---------- online ---------- */
 const HEX = /^#[0-9a-f]{6}$/i, num = (v, a, b, d) => Number.isFinite(+v) ? clamp(+v, a, b) : d;
