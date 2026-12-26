@@ -180,9 +180,7 @@ const Phys = (() => {
     if (touched) for (const [m, o] of [[a, b], [b, a]]) {
       if (m.spent || o.inHole || o.gone || m.inHole) continue;
       if (m.power === 'push') { m.spent = true; m.collect = o.collect = w.t; w.events.push({ type: 'collect', bag: m, other: o, v: 3 }); }           // Push: gathers the bag it hits, and both ride into the hole
-      if (m.power === 'knockout' && (m.any || m.owner !== o.owner)) {                                                                                // Knockout: theirs is launched off the board, yours stops dead
-        const dx = o.c[0] - m.c[0], sd = Math.abs(dx) > 0.02 ? Math.sign(dx) : o.c[0] < 0 ? -1 : 1; m.spent = true; m.imp = [0, -0.4, 0]; m.mu = 3; o.imp = [sd * 2.3 + dx * 6, 3, -4.4]; o.ghost = w.t + 0.35; o.asleep = false; o.still = 0; w.events.push({ type: 'blast', bag: m, other: o, v: 9 });
-      }
+      if (m.power === 'knockout') blast(w, m);                  // it came down on a bag
     }
     if (touched && slip) { const [mx, ms] = toBoard(...mg.c), [ox, os] = toBoard(...mo.c); mg.by = [mx - ox, ms - os, w.t]; }
     if (touched && pin) rl.lift = w.t;
@@ -200,7 +198,7 @@ const Phys = (() => {
       for (const [o, t] of [[a, b], [b, a]]) {
         if (o === m || slip && o === mo || pin && o === ro || o.shoved || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
         const [x, s, h] = toBoard(...o.c), l = Math.hypot(x, s - B.holeS); if (l > 0.3 || h > 0.12 || h < -0.03) continue;
-        if (t === m && m.air && (!m.landed || m.slid < 0.05) && hanging(o)) { o.collect = m.collect = w.t; continue; }
+        if (t === m && m.air && (!m.landed || m.slid < 0.05) && hanging(o) && !(m.clear && behind(o))) { o.collect = m.collect = w.t; continue; }
         const [tx] = toBoard(...t.c), d = x - tx, sd = Math.abs(x) > 0.05 ? Math.sign(x) : Math.abs(d) > 0.012 ? Math.sign(d) : 1;
         o.keep = sd; o.asleep = false; o.still = 0;
       }
@@ -319,6 +317,8 @@ const Phys = (() => {
       if (b.gate && w.t - b.landT > 0.03) { const f = Math.min(2.2, b.gate / Math.max(0.3, b.sp)); for (let i = 0; i < NP * 3; i++) v[i] *= f; b.gate = 0; measure(b); if (b.ahead) b.ahead.pace = b.sp; }   // a drive settles to the speed that carries both bags to the hole
       if (b.imp) { const [ix, iy, iz] = b.imp, sp = ix || iz ? 8 : 0; for (let i = 0; i < NP * 3; i += 3) { v[i] = ix - (p[i + 2] - b.c[2]) * sp; v[i + 1] = iy; v[i + 2] = iz + (p[i] - b.c[0]) * sp; } b.imp = null; measure(b); }
       if (b.hop) { for (let i = 1; i < NP * 3; i += 3) v[i] += b.hop; b.hop = 0; }
+      if (b.clear && b.inHole) { b.clear = false; const L = w.bags.filter(o => o !== b && behind(o)); fling(w, b, L); if (L.length) w.events.push({ type: 'clear', bag: b, others: L, v: 9 }); }      // And 1: in it goes, and everything behind the hole is knocked off
+      if (b.power === 'knockout' && !b.spent && b.landT) blast(w, b);
       if (b.power === 'boom' && !b.boomed && b.landT && w.t - b.landT > 0.15) { b.boomed = true; boom(w, b); w.events.push({ type: 'boom', bag: b, v: 6 }); }
       if (!b.inHole) {
         const [x, s, h] = toBoard(...b.c);
@@ -363,6 +363,17 @@ const Phys = (() => {
     return pts;
   }
   const points = b => b.inHole ? 3 : (b.landed && !b.ground && !b.gone) ? 1 : 0;
+  /* Knockout: where it lands, every bag inside the circle is thrown off the board, whoever's it is. The thrown bag stops dead. */
+  const BLAST = 0.22, near = (x, s, o) => { if (!o.landed || o.inHole || o.ground || o.gone) return false; const [a, b] = toBoard(...o.c); return Math.hypot(a - x, b - s) < BLAST + 0.05; };   // a bag counts once a good part of it is inside
+  function blast(w, m) {
+    if (m.spent) return; let [x, s] = toBoard(...m.c); if (m.spot && Math.hypot(m.spot[0] - x, m.spot[1] - s) < 0.25) [x, s] = m.spot;   // the circle is where it was drawn
+    const hit = w.bags.filter(o => o !== m && near(x, s, o)); m.spent = true; m.imp = [0, -0.4, 0]; m.mu = 3;
+    fling(w, m, hit); w.events.push({ type: 'blast', bag: m, others: hit, v: 9 });
+  }
+  const behind = o => o.landed && !o.inHole && !o.ground && !o.gone && toBoard(...o.c)[1] > B.holeS;
+  function fling(w, m, hit) {
+    hit.forEach((o, i) => { const dx = o.c[0] - m.c[0], sd = Math.abs(dx) > 0.02 ? Math.sign(dx) : o.c[0] < 0 ? -1 : 1; o.collect = null; o.shoved = false; o.plow = 0; o.ahead = null; o.imp = [sd * (2.3 + i * 0.15) + dx * 6, 3 + i * 0.2, -4.4 - i * 0.25]; o.ghost = w.t + 0.35 + i * 0.03; o.asleep = false; o.still = 0; });
+  }
   function boom(w, src) {
     for (const b of w.bags) if (b !== src && !b.inHole && !b.gone) {
       const dx = b.c[0] - src.c[0], dz = b.c[2] - src.c[2], l = Math.hypot(dx, dz) || 0.01;
@@ -372,6 +383,6 @@ const Phys = (() => {
       measure(b);
     }
   }
-  return { N, NP, H, B, R, MU, SIZE, world, clone, makeBag, launch, step, solve, arc, settled, toBoard, toWorld, points, boom, measure };
+  return { N, NP, H, B, R, MU, SIZE, world, clone, makeBag, launch, step, solve, arc, settled, toBoard, toWorld, points, boom, measure, BLAST, near, behind };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

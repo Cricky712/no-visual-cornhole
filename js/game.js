@@ -6,11 +6,11 @@ const ico = d => `<svg width="24" height="24" viewBox="0 0 24 24">${d}</svg>`;
 const POW = {
   magnet: { n: 'Magnet', d: 'The hole pulls your bag in from two feet out.', i: '<path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/>' },
   push: { n: 'Push', d: 'Drives a bag into the hole and follows it in.', i: '<path d="M2 8h5M2 12h7M2 16h5M11 6v12l6-6zM20 5v14"/>' },
-  knockout: { n: 'Knockout', d: 'Blasts their bag off. Yours stops there.', i: '<path d="M12 2l2.200 5.500L20 5l-2.500 5.500L22 13l-5.500 1.500L18 21l-6-4-6 4 1.500-6.500L2 13l4.500-2.500L4 5l5.800 2.500z"/>' },
+  knockout: { n: 'Knockout', d: 'Blasts every bag in the circle off the board.', i: '<path d="M12 2l2.200 5.500L20 5l-2.500 5.500L22 13l-5.500 1.500L18 21l-6-4-6 4 1.500-6.500L2 13l4.500-2.500L4 5l5.800 2.500z"/>' },
   soap: { n: 'Bar of soap', s: 'Soap', d: 'Slips under a bag and flips it off.', i: '<rect x="4" y="11" width="16" height="8" rx="4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="5" r="1.5"/>' },
-  one: { n: 'And 1', d: 'Sinks it and knocks their bag off.', i: '<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>' }
+  one: { n: 'And 1', d: 'Goes straight in and knocks off every bag behind the hole.', i: '<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>' }
 };
-const FX = { magnet: { power: 'magnet' }, push: { mass: 1.5, mu: 0.6, power: 'push' }, glue: { mu: 3 }, knockout: { power: 'knockout', mu: 1.3 }, boom: { power: 'boom' } };
+const FX = { magnet: { power: 'magnet' }, one: { clear: true }, push: { mass: 1.5, mu: 0.6, power: 'push' }, glue: { mu: 3 }, knockout: { power: 'knockout', mu: 1.3 }, boom: { power: 'boom' } };
 const TYPES = {
   slide: { n: 'Slide', d: 'Glides in and pushes a bag along.', loft: 30, stick: false, at: 0.245, fx: { skid: true }, i: '<path d="M3 17l18-5M6 11l5-1.5M13 6l3 3-3 3"/>' },
   airmail: { n: 'Airmail', d: 'Straight in the hole, over blockers.', loft: 52, stick: true, at: 0.985, i: '<path d="M3 18C6 5 15 3 19 14M15 12l4 3 2-5"/>' },
@@ -18,7 +18,7 @@ const TYPES = {
   roll: { n: 'Roll bag', d: 'Rolls over the bag in front. Hard to time.', loft: 40, stick: true, at: 0.26, fx: { mu: 0.28, stiff: 0.45, roll: 1.77, flip: 22.5, grab: 0.83 }, i: '<path d="M4 18h16M7 14a5 5 0 1 1 9 0M16 14l3-2M16 14l-2-3"/>' },
   sticky: { n: 'Block', d: 'Stops where it lands. Park it in their way.', loft: 42, stick: true, at: 0.62, park: true, fx: { mu: 1.1 }, i: '<path d="M12 3v11M7 10l5 5 5-5M5 20h14"/>' },
   soap: { n: 'Bar of soap', d: 'Slips under a bag, flips it off, drops in.', loft: 40, stick: false, at: 0.24, fx: { mu: 0.29 }, i: '<rect x="4" y="11" width="16" height="8" rx="4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="5" r="1.5"/>' },
-  one: { n: 'And 1', d: 'Sinks it and knocks a bag off.', loft: 46, stick: true, at: 0.985, i: '<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>' }
+  one: { n: 'And 1', d: 'Goes straight in and knocks off every bag behind the hole.', loft: 46, stick: true, at: 0.985, i: '<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>' }
 };
 const TRICK = ['airmail', 'cut', 'roll', 'sticky', 'soap', 'one'], CLOCK = 20;   // everything but the slide is a 3-tap combo; seconds allowed for each throw
 const HID = ['soap', 'one', 'sticky'], SPSHOT = ['soap', 'one'], OWN = ['push', 'knockout', 'soap', 'one'];   // specials that are a shot of their own
@@ -435,8 +435,10 @@ function pickType(k, quiet) {                                 // set up a shot a
   S.aim = a.slice(); if (!quiet) { hud(); guide(); }
 }
 const PUSH = { loft: 21, at: 0.12 };                         // low and hard: tuned so a parked bag gets driven up and in
-function koAim() {                                         // straight at their best-placed bag
-  let q = null, near = 9; S.world.bags.forEach(b => { if (Phys.points(b) !== 1 || (M.mode !== 'practice' && b.owner === M.cur)) return; const [x, t] = Phys.toBoard(...b.c), l = Math.hypot(x, t - B.holeS); if (l < near) { near = l; q = [x, t - 0.05]; } }); return q || [lineX(0.8), 0.8];
+function koAim() {                                         // the spot whose circle takes the most of their bags and the fewest of yours, best-placed bags first
+  let best = null; const B0 = S.world.bags.filter(b => Phys.points(b) === 1), at = B0.map(b => Phys.toBoard(...b.c)), P = at.map(q => [q[0], q[1]]); at.forEach((a, i) => at.slice(i + 1).forEach(b => P.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])));
+  for (const [x, s] of P) { let v = 0; B0.forEach(b => { if (!Phys.near(x, s, b)) return; const [a, t] = Phys.toBoard(...b.c), w = 1 + 0.6 * Math.max(0, 1 - Math.hypot(a, t - B.holeS) / 0.6); v += M.mode === 'practice' || b.owner !== M.cur ? w : -1.1 * w; }); if (!best || v > best.v) best = { v, a: [clamp(x, -0.3, 0.3), clamp(s, 0.05, 1.15)] }; }
+  return best && best.v > 0 ? best.a : [lineX(0.8), 0.8];
 }
 function pushAim() {                                       // line the push up: try a few spots for a moment and keep the one that helps most
   const b0 = [lineX(PUSH.at), PUSH.at]; if (!S.world.bags.some(b => Phys.points(b) === 1)) return b0; let best = null; const end = performance.now() + 320;
@@ -446,8 +448,8 @@ function pushAim() {                                       // line the push up: 
 const driven = o => o.type === 'slide' && !o.stick && !o.power && o.drive ? o.drive * clamp((42 - o.loft) / 12, 0, 1) : 0;
 const driveOf = pos => { const p = pos * MAXP; return S.type === 'slide' && !S.stick && !S.armed && p > 1.0205 ? clamp(0.55 + (p - 1.02) / 0.08 * 0.45 + bagPush(cfg(M.cur)), 0, 1) : 0; };
 function shotSpec(o) {                                      // o: aim, loft, curve, stick, power -> bag + launch
-  const ty = TYPES[o.type] || {}, cut = o.type === 'cut', roll = o.type === 'roll', sg = o.curve < 0 ? -1 : 1, cu = cut ? 0 : curveA(o.curve), push = o.power === 'push', ko = o.power === 'knockout', fx = Object.assign({}, push || ko ? null : ty.fx, FX[o.power], o.type === 'slide' && o.stick && !push && !ko ? { mu: 0.85 } : null,  ko && M.mode === 'practice' ? { any: true } : null, roll && o.home ? { tidy: true } : null, o.type === 'soap' && o.home && !push && !ko ? { under: true, any: M.mode === 'practice' } : null), a = (push ? PUSH.loft : ko ? 34 : o.loft) * Math.PI / 180, { vel, T: time } = Phys.solve(from(), o.aim[0], o.aim[1], a, cu, fx.mass || 1);
-  return { vel, time, bag: () => Phys.makeBag(Object.assign({ owner: M.cur, stickDown: o.stick, plow: o.type === 'slide' && !push && !ko ? 1 : 0, veer: o.type === 'slide' && !push && !ko ? Math.tan((o.ang || 0) * Math.PI / 180) : 0, curve: cu, drive: driven(o), load: roll ? 0.8 : 0.22, air: !push && !ko && (o.type === 'airmail' || o.type === 'one' || o.loft >= 45) }, fx, cut ? { kick: cutKick(o.cutD, o.cutA) * sg } : {})), spin: cut ? 20.6 * sg : roll ? 15 : 13 + o.curve * -0.6, bank: cut ? (o.cutA || 45) * Math.PI / 180 * sg : -cu * 0.1, nose: roll ? 0.86 : 0.12 };
+  const ty = TYPES[o.type] || {}, cut = o.type === 'cut', roll = o.type === 'roll', sg = o.curve < 0 ? -1 : 1, cu = cut ? 0 : curveA(o.curve), push = o.power === 'push', ko = o.power === 'knockout', fx = Object.assign({}, push || ko ? null : ty.fx, FX[o.power], o.type === 'slide' && o.stick && !push && !ko ? { mu: 0.85 } : null,   roll && o.home ? { tidy: true } : null, o.type === 'soap' && o.home && !push && !ko ? { under: true, any: M.mode === 'practice' } : null), a = (push ? PUSH.loft : ko ? 34 : o.loft) * Math.PI / 180, { vel, T: time } = Phys.solve(from(), o.aim[0], o.aim[1], a, cu, fx.mass || 1);
+  return { vel, time, bag: () => Phys.makeBag(Object.assign({ owner: M.cur, stickDown: o.stick, plow: o.type === 'slide' && !push && !ko ? 1 : 0, veer: o.type === 'slide' && !push && !ko ? Math.tan((o.ang || 0) * Math.PI / 180) : 0, curve: cu, drive: driven(o), load: roll ? 0.8 : 0.22, air: !push && !ko && (o.type === 'airmail' || o.type === 'one' || o.loft >= 45) }, ko ? { spot: o.aim } : null, fx, cut ? { kick: cutKick(o.cutD, o.cutA) * sg } : {})), spin: cut ? 20.6 * sg : roll ? 15 : 13 + o.curve * -0.6, bank: cut ? (o.cutA || 45) * Math.PI / 180 * sg : -cu * 0.1, nose: roll ? 0.86 : 0.12 };
 }
 function startSim(o, base = S.world) {                        // the same throw as simulate(), but run a slice at a time so frames stay smooth
   const w = Phys.clone(base); w.wind = [0, 0, 0]; w.holeR = o.power === 'bighole' ? B.holeR * 1.6 : B.holeR; const s = shotSpec(o), b = s.bag(); Phys.launch(b, { from: from(), vel: s.vel, spin: s.spin, bank: s.bank, nose: s.nose }); w.bags.push(b); return { w, b, o, i: 0 };
@@ -458,8 +460,8 @@ function simulate(o, base = S.world) {
   for (let i = 0; i < 1700; i++) { Phys.step(w); if (i > 500 && Phys.settled(w)) break; } return { w, b };
 }
 let gT; function guide() {
-  const on = S.phase === 'aim'; [W.aim, W.aimIn, W.aimOut, W.arc].forEach(m => m.visible = on); W.stop.visible = W.path.visible = false; clearTimeout(gT); S.gsim = null; if (!on) return;
-  const p = Phys.toWorld(S.aim[0], S.aim[1], 0.004); [W.aim, W.aimIn, W.aimOut].forEach(m => m.position.set(...p));
+  const on = S.phase === 'aim', ko = on && !!S.armed && S.armed.k === 'knockout', a1 = on && !!S.armed && S.armed.k === 'one'; W.ko.visible = W.koIn.visible = ko; W.clr.visible = a1; { const T0 = 'Drag to aim. Blue lands, yellow stops.', L = ko ? S.world.bags.filter(b => Phys.near(S.aim[0], S.aim[1], b)) : a1 ? S.world.bags.filter(Phys.behind) : [], m = L.filter(b => b.owner === M.cur).length, t = L.length - m; $('tip').textContent = !ko && !a1 ? T0 : !L.length ? a1 ? 'Goes in the hole. No bags behind it to knock off.' : 'Drag the red circle over bags to knock them off.' : M.mode === 'practice' ? `Knocks off ${L.length} bag${L.length > 1 ? 's' : ''}.` : `Knocks off ${[t ? t + ' of theirs' : '', m ? m + ' of yours' : ''].filter(Boolean).join(' and ')}.`; } [W.aim, W.aimIn, W.aimOut, W.arc].forEach(m => m.visible = on); W.stop.visible = W.path.visible = false; clearTimeout(gT); S.gsim = null; if (!on) return;
+  const p = Phys.toWorld(S.aim[0], S.aim[1], 0.004); [W.aim, W.aimIn, W.aimOut, W.ko, W.koIn].forEach(m => m.position.set(...p)); if (ko) W.aim.visible = W.aimOut.visible = false;
   const o = { aim: S.aim, loft: S.loft, curve: S.curve, stick: S.stick, type: S.type, cutA: S.cutA, cutD: S.cutD, ang: S.ang, power: S.armed && S.armed.k, home: true }, s = shotSpec(o), pts = Phys.arc(from(), s.vel, S.type === 'cut' ? 0 : curveA(S.curve), s.time, 26); W.setArc([...pts, Phys.toWorld(S.aim[0], S.aim[1], 0.02)]);
   if (save.guide) gT = setTimeout(() => {
     if (S.phase !== 'aim') return; S.gsim = startSim(o); }, 60); }
@@ -521,19 +523,10 @@ function go(o, e, pure, far) {
   if (M.mode === 'practice') {                                // endless bags: tidy away sunk and fallen ones, and the oldest once the deck is crowded
     const w = S.world, drop = i => { w.bags.splice(i, 1); const m = S.meshes.splice(i, 1)[0]; if (m) { W.sc.remove(m); m.geometry.dispose(); } }; S.last = null; for (let i = w.bags.length - 1; i >= 0; i--) if (w.bags[i].sunk || w.bags[i].inHole || w.bags[i].gone || !Phys.points(w.bags[i])) drop(i); while (w.bags.length > 11) drop(0);
   }
-  let tgt = null; if (o.type === 'one' && pure) {              // And 1: go through their best-placed bag on the way to the hole
-    let near = 9; S.world.bags.forEach(q => { if (q.owner === M.cur || Phys.points(q) !== 1) return; const [x, t] = Phys.toBoard(...q.c), l = Math.hypot(x, t - B.holeS); if (l < near) { near = l; tgt = q; } });
-    if (tgt) { const [x, t] = Phys.toBoard(...tgt.c); o = Object.assign({}, o, { aim: [x, t], loft: 42 }); }
-  }
-  S.shot = { o, e, pure, tgt, k: 0 }; S.phase = 'swing'; const p = cur(); if (!free()) p.charge = Math.max(0, p.charge - costOf(o));
+  if (o.type === 'one' && pure) o = Object.assign({}, o, { aim: [lineX(0.985), 0.985], loft: 50, curve: 0 });
+  S.shot = { o, e, pure, k: 0 }; S.phase = 'swing'; const p = cur(); if (!free()) p.charge = Math.max(0, p.charge - costOf(o));
   if (o.power) { SND.power(); if (o.power === 'bighole') setHole(true); if (o.power === 'gust') S.sendGust = true; if (isCpu(M.cur)) call(POW[o.power].n, `${cfg(M.cur).name}’s Ultimate`, 1200); }
   hud(); guide();
-}
-function andOne(b, q) {                                      // their bag gets launched off the side, yours hops into the hole
-  S.shot.tgt = null; const [x] = Phys.toBoard(...q.c), sd = x < 0 ? -1 : 1; q.asleep = false; q.still = 0; q.power = null;
-  for (let i = 0; i < Phys.NP * 3; i += 3) { q.v[i] = sd * 3.6 - (q.p[i + 2] - q.c[2]) * 9; q.v[i + 1] = 2.5 - sd * (q.p[i] - q.c[0]) * 7; q.v[i + 2] = 0.3 + (q.p[i] - q.c[0]) * 9; }
-  const h = Phys.toWorld(0, B.holeS, 0.03), t = 0.46; b.power = 'magnet'; b.stiff = b.hop = b.flip = 0; for (let i = 0; i < Phys.NP * 3; i += 3) { b.v[i] = (h[0] - b.c[0]) / t; b.v[i + 1] = (h[1] - b.c[1]) / t + 4.905 * t; b.v[i + 2] = (h[2] - b.c[2]) / t; }
-  Phys.measure(b); Phys.measure(q); SND.land(10); SND.knock(4); buzz([30, 20, 50]); S.shake = 0.35; Arena.flash(W, q.c[0], q.c[1], q.c[2], 0.9); Arena.burst(W, q.c, 40, ['#ffe27a', '#ffffff', '#ff7a1c'], 2, 1.2); call('Knocked off!', '', 700);
 }
 function release() {
   const { o, e } = S.shot, s = shotSpec(Object.assign({}, o, { home: o.type === 'roll' ? e[1] <= 0.12 : !!S.shot.pure, aim: [o.aim[0] + e[0], o.aim[1] + e[1]] })), b = s.bag(); if (o.type === 'roll') b.soft = e[1] < -0.05;      /* a weak roll stops on top of a bag, a strong one goes over */ Phys.launch(b, { from: from(), vel: s.vel, spin: s.spin, bank: s.bank, nose: s.nose });
@@ -548,7 +541,8 @@ function events() {
     if (e.type === 'ground') { SND.ground(e.v); Arena.burst(W, at, 6, ['#8d95a3'], 0.4); }
     if (e.type === 'knock') SND.knock(e.v);
     if (e.type === 'collect') { SND.knock(4); buzz(25); call('Scooped!', '', 600); }
-    if (e.type === 'blast') { const o = e.other.c; SND.boom(); SND.land(10); buzz([30, 20, 60]); S.shake = 0.45; S.cheer = Math.max(S.cheer, 1.6); Arena.flash(W, o[0], o[1], o[2], 0.9); Arena.burst(W, o, 46, ['#ffe27a', '#ffffff', '#e0202e'], 2.2, 1.3); call('Knockout!', '', 1000); }
+    if (e.type === 'blast') { const L = e.others || []; SND.land(10); Arena.flash(W, at[0], at[1], at[2], 1.2); Arena.burst(W, at, 26, ['#ffe27a', '#ffffff', '#e0202e'], 1.6, 1.1); if (L.length) { SND.boom(); buzz([30, 20, 60]); S.shake = 0.45; S.cheer = Math.max(S.cheer, 1.6); L.forEach(o => Arena.burst(W, o.c, 34, ['#ffe27a', '#ffffff', '#e0202e'], 2.2, 1.3)); call(L.length > 1 ? L.length + ' knocked out!' : 'Knockout!', '', 1100); } }
+    if (e.type === 'clear') { const L = e.others; SND.boom(); buzz([30, 20, 60]); S.shake = 0.4; L.forEach(o => Arena.burst(W, o.c, 34, ['#ffe27a', '#ffffff', '#e0202e'], 2.2, 1.3)); S.anded = L.length; call('And 1!', `${L.length} bag${L.length > 1 ? 's' : ''} knocked off`, 1300); }
     if (e.type === 'under') { const o = e.other.c; SND.knock(5); SND.land(8); buzz([25, 20, 45]); S.shake = 0.25; S.cheer = Math.max(S.cheer, 1.4); Arena.burst(W, o, 34, ['#ffffff', '#cfe9ff', '#8fd0ff'], 1.7, 1.1); call('Slipped under!', '', 800); }
     if (e.type === 'boom') { SND.boom(); buzz(80); S.shake = 0.5; Arena.burst(W, at, 70, ['#ffd24a', '#ff5b3e', '#fff6df'], 3); }
     if (e.type === 'hole') { SND.hole(); SND.cheer(); buzz([20, 40, 40]); S.cheer = 2.4; Arena.flash(W, at[0], at[1], at[2], 1.5); Arena.burst(W, at, 50, [kit(e.bag.owner, 0).bag, '#ffffff', W.L.main], 1.7, 1.6); if (e.bag === S.bag) call(S.shot.o.type === 'one' ? 'And 1!' : e.bag.slid < 0.14 ? 'Airmail!' : 'In the hole!', '3 points'); }
@@ -819,7 +813,7 @@ function step(dt) {
   if (S.phase === 'cpu') think(); if (S.phase === 'bump') stepBump(dt);
   if (S.phase === 'swing') { S.shot.k += dt / 0.72; if (S.shot.k >= 1) release(); }
   if (S.phase === 'fly') {
-    S.shot.k = Math.min(2, S.shot.k + dt / 0.42); S.ft += dt; S.acc = Math.min(S.acc + dt, 0.06); while (S.acc >= Phys.H) { S.acc -= Phys.H; if (S.acc < Phys.H) S.world.bags.forEach(b => { (b.was || (b.was = new Float64Array(b.p.length))).set(b.p); }); { const q = S.shot.tgt, b = S.bag; if (q && (b.landed || b.hit || Math.hypot(b.c[0] - q.c[0], b.c[1] - q.c[1], b.c[2] - q.c[2]) < 0.09)) andOne(b, q); } Phys.step(S.world); } events(); const mixk = S.acc / Phys.H, hw = S.ft < 0.36 ? 1 - (S.ft / 0.36) ** 2 * (3 - 2 * S.ft / 0.36) : 0;
+    S.shot.k = Math.min(2, S.shot.k + dt / 0.42); S.ft += dt; S.acc = Math.min(S.acc + dt, 0.06); while (S.acc >= Phys.H) { S.acc -= Phys.H; if (S.acc < Phys.H) S.world.bags.forEach(b => { (b.was || (b.was = new Float64Array(b.p.length))).set(b.p); }); Phys.step(S.world); } events(); const mixk = S.acc / Phys.H, hw = S.ft < 0.36 ? 1 - (S.ft / 0.36) ** 2 * (3 - 2 * S.ft / 0.36) : 0;
     S.world.bags.forEach((b, i) => { if (b.sunk) S.meshes[i].visible = false; else if (!b.asleep || b === S.bag) { if (b.landed && b.load) b.load = Math.max(0, b.load - dt * 3); const d = b.draw || (b.draw = new Float64Array(b.p.length)); if (b.was) for (let j = 0; j < d.length; j++) d[j] = b.was[j] + (b.p[j] - b.was[j]) * mixk; else d.set(b.p); if (b === S.bag && hw > 0 && !b.landed && !b.ground) d.set(Arena.carried(d, S.hand, hw)); Arena.drape(S.meshes[i], d, b.load); Arena.ground(S.meshes[i], b); } else if (b.draw) b.draw.set(b.p); }); while (S.rec.length < 420 && S.rec.length <= S.ft * 60) S.rec.push(S.world.bags.map(b => Float32Array.from(b.draw || b.p)));   /* replay film runs at 60 a second on any screen */
     if ((S.ft > 0.6 && Phys.settled(S.world)) || S.ft > 6) { if (M.mode === 'net' && S.far && !M.solo) { const r = M.res[M.tn]; if (r || S.ft > 25) { if (r) settle(r); finish(); if (r) { M.pl[M.cur].charge = r.ch[M.cur]; delete M.res[M.tn]; hud(); } } } else { finish(); if (M.mode === 'net') report(); } }
   }
@@ -846,7 +840,7 @@ function draw(dt) {
   resize(); if (!sw) return; const split = S.phase === 'aim' || S.phase === 'cpu', w = split ? sw * SPLIT() : sw;
   if (S.phase === 'replay') { const f = S.last[Math.min(S.last.length - 1, S.ri | 0)], p = f[f.length - 1], z = p[107], y = p[106]; ease(V3(1.5, 0.75, Math.max(B.z0 + 0.55, z + 1.6)), V3(p[105] * 0.5, Math.max(0.2, y * 0.8), Math.min(z, -1) - 0.2), 48, dt, 10); }
   else camera(dt, w, sh);
-  const marks = [W.aim, W.aimIn, W.aimOut, W.stop, W.path], vis = marks.map(m => m.visible); marks.forEach(m => m.visible = false); view(cam, 0, w); marks.forEach((m, i) => m.visible = vis[i]);
+  const marks = [W.clr, W.ko, W.koIn, W.aim, W.aimIn, W.aimOut, W.stop, W.path], vis = marks.map(m => m.visible); marks.forEach(m => m.visible = false); view(cam, 0, w); marks.forEach((m, i) => m.visible = vis[i]);
   if (split) { const x = w, bw = sw - w; boardCam(bw, sh); const hid = [W.near, W.crowd, ...W.cones, ...actors].map(o => [o, o.visible]); hid.forEach(h => h[0].visible = false); R.shadowMap.needsUpdate = false; view(cam2, x, bw); hid.forEach(h => h[0].visible = h[1]); }
 }
 function frame(ts) { requestAnimationFrame(frame); const dt = Math.min(0.05, (ts - prev) / 1000 || 0.016); prev = ts; if (document.hidden || self.__hold) return;
