@@ -114,7 +114,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px;margin:0}
     <p id="hint"></p>
     <p id="skT" class="cap"></p>
     <div id="types" aria-label="Shot type"></div>
-    <div id="charge"><span id="chTxt">Special</span><span id="chPct"></span><div><i id="chBar"></i></div></div>
+    <div id="charge"><span id="chTxt">Special</span><span id="chPct"></span><div><i id="chBar"></i></div><section id="nerv" hidden></section></div>
     <div id="pows" aria-label="Ultimates"></div>
     <div class="row"><div class="seg" id="side"><button data-v="1" aria-pressed="false">Stick side</button><button data-v="0" aria-pressed="false">Slick side</button></div><button id="bShape" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C5 11 10 7 19 7M14 2l5.500 5-5.500 5" stroke="#ffc95a" stroke-linecap="round" stroke-linejoin="round"/></svg>Shot shape<small id="shapeTxt"></small></button></div>
     <div id="shape" hidden>
@@ -406,6 +406,10 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 .lr{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;min-height:58px;padding:5px 11px 5px 8px;text-align:left;color:#fff;border:2px solid #3f78bd;border-left:6px solid var(--rc);border-radius:10px;background:linear-gradient(#1d5aa8,#143f80)}.lr em{font:900 18px/1 Barlow,sans-serif;font-style:normal;text-align:center;color:#ffe9b0}.lr img{width:44px;height:44px;border-radius:50%;background:#1d5fae;box-shadow:0 0 0 2px #6fb8ff}.lr b{display:block;font:700 16px/1.12 Barlow,sans-serif;overflow-wrap:anywhere}.lr small{display:block;margin-top:2px;font-size:13px;color:#cfe2ff}.lr .rt2{text-align:right}.lr .rt2 b{color:#ffe08a;font-size:15px}.lr.me{border-color:#ffd76a;border-left-color:#ffd76a}.lr.now{color:#4a2b06;background:linear-gradient(#fffdf2,#ffe5a4);box-shadow:0 0 14px #ffdf8a99}.lr.now :is(em,small,.rt2 b){color:#5f3a0b}
 .pfx .aip{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:16px;align-items:center}.aip>h4{grid-column:1/-1}.aip>div:last-child{display:grid;gap:10px}.aip p{margin:0}.pfx .aip .art{position:relative;overflow:hidden;height:270px;background:#0a2150}.aip .art .body{position:absolute;inset:0;width:100%;height:100%}@media(max-width:520px){.pfx .aip .rkc{grid-template-columns:1fr;justify-items:center;text-align:center}}
 @media(min-width:760px){.pfx .lad>div{grid-template-columns:1fr 1fr;gap:7px 12px}.lad h5{grid-column:1/-1}}
+/* nervous meter */
+#nerv{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font:700 14px/1 Barlow,sans-serif;color:#ffc2d4}#nerv[hidden]{display:none}#nerv svg{display:inline-block;width:13px;height:14px;margin-right:5px;vertical-align:-2px;fill:#7fd4ff}#nerv>i{display:block;height:11px!important;border-radius:6px;border:2px solid #f0b442;background:#071a42!important;box-shadow:0 0 0 1.5px #6b430c!important;overflow:hidden;animation:none!important}#nerv u{display:block;height:100%;background:linear-gradient(90deg,#ff9ec0,#ff4f7e 55%,#e01442);transition:width .5s}#nerv b{min-width:36px;text-align:right;color:#fff}#nerv.hi u{animation:glow .5s infinite alternate}
+#score .tb div{position:relative}#score .nq{position:absolute;left:9px;bottom:1px;width:86px;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden;text-decoration:none}#score .nq u{display:block;height:100%;background:#ff5c8a}#score .tb div>span svg{display:inline-block;width:11px;height:12px;margin-right:3px;vertical-align:-1px;fill:#9fe0ff;animation:glow .4s infinite alternate}
+#app{height:100dvh}
 </style>
 <div id="login"><div id="lgP"><img id="lgTop" src="people/login_top.webp" alt="No Visual Cornhole. Championship Arena. 27 feet, 4 bags, no excuses" width="1382" height="928" loading="lazy">
 <div id="lgBody"><img class="lgC" id="lgL" src="people/login_l.webp" alt="" loading="lazy"><img class="lgC" id="lgR" src="people/login_r.webp" alt="" loading="lazy"><h1><span id="lgT">Player login</span><small id="lgS">Sign in to play</small></h1>
@@ -420,16 +424,16 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="lib/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="js/toon.js?v=28509597"></script>
-<script src="js/physics.js?v=bd0fc47e"></script>
+<script src="js/physics.js?v=aeddb576"></script>
 <script src="js/chibi.js?v=5ddafe72"></script>
 <script src="js/sprites.js?v=bf8857ec"></script>
 <script src="js/character.js?v=c605c5ff"></script>
-<script src="js/scene.js?v=0d9c98c3"></script>
+<script src="js/scene.js?v=4f7a40a6"></script>
 <script src="js/sound.js?v=545eec7a"></script>
 <script src="js/music.js?v=6e9e6af5"></script>
-<script src="js/online.js?v=9985c632"></script>
+<script src="js/online.js?v=13416198"></script>
 <script src="js/lobby.js?v=13eac248"></script>
-<script src="js/game.js?v=36bc4cb6"></script>
+<script src="js/game.js?v=d46eef30"></script>
 <script src="lib/cloud.js?v=1250e425" defer></script>
 </body>
 </html>

@@ -140,6 +140,22 @@ const Phys = (() => {
     }
   }
 
+  /* A hit on the side of a bag: it goes away from the point of contact and the bag that hit it comes off the other way, like the real thing.
+     A square hit from a slide is left to the push further down. Returns the hit while the two are still in contact. */
+  const BOUNCE = 0.42, SQUARE = 0.055, moves = q => q.landed && !q.inHole && !q.ground && !q.gone && !q.power && !q.roll && !q.sat && !q.perch && !q.under && !q.collect && !q.keep && !q.imp && !q.air2;
+  function glance(w, a, b) {
+    if (a.gl === b || b.gl === a) return { old: true }; const last = w.bags[w.bags.length - 1], m = (a === last || a.struck) && moves(a) && a.sp > b.sp ? a : (b === last || b.struck) && moves(b) ? b : null; if (!m || m.sp < 0.35) return null;
+    const o = m === a ? b : a; if (!moves(o) || o.shoved || o.sp > m.sp * 0.6 || m.shoved || m.n && !m.gl) return null;
+    const [mx, ms, mh] = toBoard(...m.c), [ox, os, oh] = toBoard(...o.c); if (Math.abs(mh - oh) > 0.02) return null;
+    const vx = m.vc[0] - o.vc[0], vs = (m.vc[1] - o.vc[1]) * B.sin - (m.vc[2] - o.vc[2]) * B.cos, v = Math.hypot(vx, vs), dx = ox - mx, ds = os - ms; if (v < 0.35 || dx * vx + ds * vs <= 0) return null;
+    const off = (dx * vs - ds * vx) / v; if (m.plow === 1 && !m.struck && Math.abs(off) < (m.drive ? 0.07 : SQUARE)) return null;
+    const sn = Math.max(-0.94, Math.min(0.94, off / 0.155)), cn = Math.sqrt(1 - sn * sn), ux = vx / v, us = vs / v;
+    return { m, o, nx: ux * cn + us * sn, ns: us * cn - ux * sn, vn: v * cn, sn };
+  }
+  function kickTo(b, ax, as, spin) {                          // a change of speed across the deck, with a little turn
+    for (let i = 0; i < NP * 3; i += 3) { const x = b.p[i] - b.c[0], z = b.p[i + 2] - b.c[2], vx = b.vc[0] + ax - z * spin, vy = b.vc[1] + as * B.sin, vz = b.vc[2] - as * B.cos + x * spin; b.q[i] = b.p[i] - vx * H; b.q[i + 1] = b.p[i + 1] - vy * H; b.q[i + 2] = b.p[i + 2] - vz * H; }
+    b.asleep = false; b.still = 0;
+  }
   const hanging = b => { let k = 0; for (let i = 0; i < NP * 3; i += 3) { const [x, s] = toBoard(b.p[i], b.p[i + 1], b.p[i + 2]); if (Math.hypot(x, s - B.holeS) < B.holeR * 0.95) k++; } return k > 4; };
   function collideBags(w, a, b) {
     const dx = a.c[0] - b.c[0], dy = a.c[1] - b.c[1], dz = a.c[2] - b.c[2];
@@ -154,10 +170,10 @@ const Phys = (() => {
     const pl = q => q.plow && (q.landed || q.plow === 1 && q.hit) && !q.inHole && !q.keep, pw = pl(a) && a.plow === 1 ? a : pl(b) && b.plow === 1 ? b : pl(a) && pl(b) ? (a.c[2] > b.c[2] ? a : b) : pl(a) ? a : pl(b) ? b : null, po = pw === a ? b : a;   // a slick slide shoves bags straight ahead of it
     const mg = a.power === 'magnet' && !a.inHole ? a : b.power === 'magnet' && !b.inHole ? b : null, mo = mg === a ? b : a;   // Magnet pulls its own bag only: it slips past a bag off to the side, and pushes one only when it sits squarely in the lane
     let slip = false; if (mg && !mo.shoved && !mo.inHole) { const [mx, ms] = toBoard(...mg.c), [ox, os] = toBoard(...mo.c); slip = mo.brush || !(Math.abs(ox) < 0.1 && Math.abs(ox - mx) < 0.075 && os > ms); if (slip) mo.brush = true; }
-    const plow = !slip && pw && pw.sp > 0.12 && (po.shoved || pw.sp > 0.4);
+    const gl = !mg && !un ? glance(w, a, b) : null, plow = !gl && !slip && pw && pw.sp > 0.12 && (po.shoved || pw.sp > 0.4);
     const rl = (a.roll || a.sat) && !a.inHole ? a : (b.roll || b.sat) && !b.inHole ? b : null, ro = rl && (rl === a ? b : a), pin = !!rl && !ro.inHole;   /* the bag underneath holds still */          // a rolling bag climbs over the one in its way instead of shoving it
     const p = a.p, r = b.p, wa = 1 / a.mass / (rl === b ? 4000 : 1) / (plow && pw === a ? 40 : slip && mo === a ? 14 : 1), wb = 1 / b.mass / (rl === a ? 4000 : 1) / (plow && pw === b ? 40 : slip && mo === b ? 14 : 1), sa = wa / (wa + wb), sb = wb / (wa + wb);
-    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? rl.sat || rl.perch ? 1 : 0.2 : plow || slip ? 0 : 1); let touched = false;
+    const mu = Math.min(a.mu || 1, b.mu || 1, 1) * MU.bag * (rl ? rl.sat || rl.perch ? 1 : 0.2 : plow || slip ? 0 : gl ? 0.15 : 1); let touched = false;
     for (let i = 0; i < NP * 3; i += 3) {
       const x = p[i], y = p[i + 1], z = p[i + 2];
       if (Math.abs(x - b.c[0]) > 0.14 || Math.abs(z - b.c[2]) > 0.14) continue;
@@ -182,6 +198,10 @@ const Phys = (() => {
       if (m.power === 'push') { m.spent = true; m.collect = o.collect = w.t; w.events.push({ type: 'collect', bag: m, other: o, v: 3 }); }           // Push: gathers the bag it hits, and both ride into the hole
       if (m.power === 'knockout') blast(w, m);                  // it came down on a bag
     }
+    if (touched && gl && !gl.old) {
+      const { m, o, nx: gx, ns: gs, vn, sn } = gl, j = Math.min(1.25, vn * (1 + BOUNCE) / 2); kickTo(o, gx * j, gs * j, sn * 3.5); { const ax = -gx * j, as = -gs * j, l = m.sp || 1, tx = m.vc[0] / l, ts = (m.vc[1] * B.sin - m.vc[2] * B.cos) / l, f = -(ax * tx + as * ts) * 0.35; kickTo(m, ax + tx * f, as + ts * f, sn * 2.5); m.mu = Math.min(m.mu || 0.4, 0.4); }   /* it keeps some of its run, so a bag can be banked in off another */ o.gl = m; o.struck = true; o.mu = Math.min(o.mu || 0.44, 0.44); m.bounced = true;
+      const p1 = toBoard(...m.c), p2 = toBoard(...o.c); w.events.push({ type: 'glance', bag: m, other: o, v: vn, at: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2] });
+    }
     if (touched && slip) { const [mx, ms] = toBoard(...mg.c), [ox, os] = toBoard(...mo.c); mg.by = [mx - ox, ms - os, w.t]; }
     if (touched && pin) rl.lift = w.t;
     if (touched && pin && rl.roll && !rl.hopped && !rl.perch) { const f = rl.vc[1] * B.sin - rl.vc[2] * B.cos; if (f < (rl.soft ? 5.6 : rl.tidy ? 0.25 : 1.7) && toBoard(...ro.c)[2] > -0.02 && ro.landed && !ro.ground) { rl.perch = ro; rl.perchT = w.t; rl.stiff = 0; } }   // not enough on it to get over: it rolls up and stays on top
@@ -196,7 +216,7 @@ const Phys = (() => {
     if (touched) {                                         // near the hole: a touched bag is shoved clear, unless it hangs over the hole and an airmail lands on it
       const m = w.bags[w.bags.length - 1];
       for (const [o, t] of [[a, b], [b, a]]) {
-        if (o === m || slip && o === mo || pin && o === ro || o.shoved || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
+        if (o === m || gl || slip && o === mo || pin && o === ro || o.shoved || o.keep || o.collect || o.inHole || o.ground || o.gone || o.imp || t.power === 'push' || t.power === 'knockout') continue;
         const [x, s, h] = toBoard(...o.c), l = Math.hypot(x, s - B.holeS); if (l > 0.3 || h > 0.12 || h < -0.03) continue;
         if (t === m && m.air && (!m.landed || m.slid < 0.05) && hanging(o) && !(m.clear && behind(o))) { o.collect = m.collect = w.t; continue; }
         const [tx] = toBoard(...t.c), d = x - tx, sd = Math.abs(x) > 0.05 ? Math.sign(x) : Math.abs(d) > 0.012 ? Math.sign(d) : 1;
