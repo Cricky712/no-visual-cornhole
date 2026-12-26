@@ -127,9 +127,14 @@ const Arena = (() => {
   }
   const skins = {}, bagMat = o => { const m = std(o); m.defines.TOON_BAG = 1; return m; };
   const LOOK = { push: ['#ff7a1c', 0.5, 0], knockout: ['#e0202e', 0.5, 0], grease: ['#e6b422', 0.12, 0.1], glue: ['#5dbb46', 0.25, 0], magnet: ['#d02f45', 0.35, 0.5], boom: ['#2a2230', 0.6, 0.1] };
+  const pics = {}, photo = (n, slick, col, alt) => {           // a bag from the shop: picture on the sticky side, which faces up on a slide, and solid color on the slick side
+    const c = cv(512, 512, g => { g.fillStyle = col; g.fillRect(0, 0, 512, 512); }), t = tex(c), im = pics[n] || (pics[n] = new Image()), g = c.getContext('2d');
+    const draw = () => { g.drawImage(im, slick ? 512 : 0, 0, 512, 512, 0, 0, 512, 512); if (alt) { g.globalCompositeOperation = 'color'; g.fillStyle = alt; g.fillRect(0, 0, 512, 512); g.globalCompositeOperation = 'source-over'; if (slick) { g.globalAlpha = 0.55; g.fillRect(0, 0, 512, 512); g.globalAlpha = 1; } g.strokeStyle = alt === '#e9e6df' ? '#1b2a55' : '#ffffff'; g.lineWidth = 30; g.strokeRect(12, 12, 488, 488); } t.needsUpdate = true; };
+    if (im.complete && im.naturalWidth) draw(); else { im.addEventListener('load', draw, { once: true }); if (!im.src) im.src = 'people/bag_' + n + '.webp'; } return t;
+  };
   function skin(cfg, power) {
-    const L = LOOK[power], key = L ? power : [cfg.bag, cfg.bag2, cfg.pattern || 0, cfg.emblem || 0].join(), foil = cfg.pattern === 1;
-    if (!skins[key]) skins[key] = [false, true].map(s => bagMat({ map: fabric(L ? { bag: L[0] } : cfg, s, !!L), roughness: L ? L[1] : s ? (foil ? 0.2 : 0.42) : 0.95, metalness: L ? L[2] : s && foil ? 0.25 : 0 }));
+    const L = LOOK[power], key = L ? power : [cfg.bag, cfg.bag2, cfg.pattern || 0, cfg.emblem || 0, cfg.gb || 0, cfg.alt || ''].join(), foil = !cfg.gb && cfg.pattern === 1;
+    if (!skins[key]) skins[key] = [false, true].map(s => bagMat({ map: !L && cfg.gb ? photo(cfg.gb, s, cfg.bag, cfg.alt) : fabric(L ? { bag: L[0] } : cfg, s, !!L), roughness: L ? L[1] : s ? (foil ? 0.2 : 0.42) : 0.95, metalness: L ? L[2] : s && foil ? 0.25 : 0 }));
     return skins[key];
   }
   function bagMesh(cfg, stickDown = true, power = null) {
@@ -170,7 +175,7 @@ const Arena = (() => {
   function loadHeld(m, load) {                               // fill settled toward the wrist, ready to roll
     drape(m, FLAT); if (!load) return; const o = m.geometry.attributes.position; for (let i = 0; i < o.count; i++) { const x = o.getX(i) / 0.074; o.setY(i, o.getY(i) * Math.max(0.35, 1 + load * x)); } o.needsUpdate = true; m.geometry.computeVertexNormals();
   }
-  const heldBag = cfg => { const m = bagMesh(cfg); drape(m, FLAT); return m; };
+  const heldBag = cfg => { const m = bagMesh(cfg, !cfg.gb); drape(m, FLAT); return m; };
 
   /* ---------- crowd: drawn fans on cards, six across and four down in people/crowd.webp ---------- */
   const FANS = 24;

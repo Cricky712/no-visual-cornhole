@@ -17,12 +17,12 @@ const Character = (() => {
     mood: ['Happy', 'Focused', 'Cocky', 'Calm', 'Grin'],
     emblem: ['Sun', 'Star', 'Bolt', 'Anchor', 'Stripes'],
     pattern: ['Solid', 'Foil', 'Split', 'Honeycomb', 'Camo', 'Splatter', 'Herringbone', 'Flames', 'Holiday knit', 'Galaxy', 'Carbon', 'Lightning'],
-    special: ['None', 'Slide', 'Airmail', 'Roll bag', 'Block', 'Bar of soap', 'Cut shot', 'Airmail and Roll bag'], fit: ['Team jersey', ...Art.FITS.map(f => f.n)], tone: Art.SKIN, hcol: Art.HAIR, art: [null, ...Object.keys(Art.SETS)], jersey: [0, 1], gh: Array(25), ge: Array(25), ga: Array(25), gs: Array(25),
+    special: ['None', 'Slide', 'Airmail', 'Roll bag', 'Block', 'Bar of soap', 'Cut shot', 'Airmail and Roll bag'], fit: ['Team jersey', ...Art.FITS.map(f => f.n)], tone: Art.SKIN, hcol: Art.HAIR, art: [null, ...Object.keys(Art.SETS)], jersey: [0, 1], gh: Array(25), ge: Array(25), ga: Array(25), gb: Array(21), gs: Array(25),
     move: ['Boot scoot', 'Flex', 'Robot', 'Raise the roof', 'Air guitar']
   };
   const HAIRS = [[null, 'short04', 'short02', 'short01', 'long01', 'ponytail01', 'afro01', 'short03'], [null, 'short04', 'short02', 'bob02', 'long01', 'ponytail01', 'afro01', 'bob01']];
   const DEFAULT = { name: 'New player', number: '7', sex: 0, faceType: 0, eyes: 0, skin: '#c98d63', hairColor: '#3a2417', hair: 2, beard: 0, hat: 0, glasses: 0, mood: 0,
-    shirt: '#d8352a', trim: '#ffffff', hatColor: '#1d2733', pants: '#23324a', legs: 0, shoes: '#e9e6df', build: 1, height: 1, bag: '#d8352a', bag2: '#ffffff', pattern: 0, emblem: 0, move: 0, touch: 3, aim: 3, luck: 3, special: 0, art: 0, fit: 0, tone: 0, hcol: 0, jersey: 0, gh: 0, ge: 0, ga: 0, gs: 0, face: null };
+    shirt: '#d8352a', trim: '#ffffff', hatColor: '#1d2733', pants: '#23324a', legs: 0, shoes: '#e9e6df', build: 1, height: 1, bag: '#d8352a', bag2: '#ffffff', pattern: 0, emblem: 0, move: 0, touch: 3, aim: 3, luck: 3, special: 0, art: 0, fit: 0, tone: 0, hcol: 0, jersey: 0, gh: 0, ge: 0, ga: 0, gb: 0, gs: 0, face: null };
   const PRESETS = [
     { id: 'p-dusty', special: 3, art: 7, artAt: 1798186786010, name: 'Dotion', number: '69', skin: '#d3935f', faceType: 0, eyes: 0, mood: 0, hair: 2, hairColor: '#26252b', beard: 2, glasses: 3, hat: 1, hatColor: '#4a4d54', shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', legs: 1, build: 1.04, height: 1.03, bag: '#3f6db5', bag2: '#6db8ff', pattern: 7, emblem: 1, move: 0 },
     { id: 'p-hoshi', art: 2, artAt: 1798186786010, special: 3, name: 'Hoshi', number: '67', skin: '#d3935f', faceType: 5, hair: 10, hairColor: '#26252b', beard: 5, mood: 3, eyes: 0, shirt: '#ffffff', trim: '#2560ad', pants: '#2358a6', shoes: '#2f6fc4', build: 1.02, height: 1.02, bag: '#3f6db5', bag2: '#d94fc0', pattern: 9, emblem: 1, move: 3, touch: 3, aim: 4, luck: 2 },
