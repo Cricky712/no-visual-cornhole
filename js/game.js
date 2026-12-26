@@ -588,7 +588,7 @@ function events() {
     if (e.type === 'glance') { SND.knock(3 + e.v); buzz(15); Arena.burst(W, at, 10, ['#ffffff', '#ffe27a'], 0.8); }
     if (e.type === 'collect') { SND.knock(4); buzz(25); call('Scooped!', '', 600); }
     if (e.type === 'blast') { const L = e.others || []; SND.land(10); Arena.flash(W, at[0], at[1], at[2], 1.2); Arena.burst(W, at, 26, ['#ffe27a', '#ffffff', '#e0202e'], 1.6, 1.1); if (L.length) { SND.boom(); buzz([30, 20, 60]); S.shake = 0.45; S.cheer = Math.max(S.cheer, 1.6); L.forEach(o => Arena.burst(W, o.c, 34, ['#ffe27a', '#ffffff', '#e0202e'], 2.2, 1.3)); call(L.length > 1 ? L.length + ' knocked out!' : 'Knockout!', '', 1100); } }
-    if (e.type === 'clear') { const L = e.others; SND.boom(); buzz([30, 20, 60]); S.shake = 0.4; L.forEach(o => Arena.burst(W, o.c, 34, ['#ffe27a', '#ffffff', '#e0202e'], 2.2, 1.3)); S.anded = L.length; if (!S.heard) SND.ooh(0.5); call('And 1!', `${L.length} bag${L.length > 1 ? 's' : ''} knocked off`, 1300); }
+    if (e.type === 'clear') { const L = e.others; SND.boom(); buzz([30, 20, 60]); S.shake = 0.4; L.forEach(o => Arena.burst(W, o.c, 34, ['#ffe27a', '#ffffff', '#e0202e'], 2.2, 1.3)); S.anded = L.length; call('And 1!', `${L.length} bag${L.length > 1 ? 's' : ''} knocked off`, 1300); }
     if (e.type === 'under') { const o = e.other.c; SND.knock(5); SND.land(8); buzz([25, 20, 45]); S.shake = 0.25; S.cheer = Math.max(S.cheer, 1.4); Arena.burst(W, o, 34, ['#ffffff', '#cfe9ff', '#8fd0ff'], 1.7, 1.1); call('Slipped under!', '', 800); }
     if (e.type === 'boom') { SND.boom(); buzz(80); S.shake = 0.5; Arena.burst(W, at, 70, ['#ffd24a', '#ff5b3e', '#fff6df'], 3); }
     if (e.type === 'hole') { SND.hole(); { const mine = S.world.bags.filter(q => q.inHole && q.owner === e.bag.owner).length, wow = mine >= 4 || e.bag === S.bag && (e.bag.slid < 0.14 || e.bag.bounced || S.shot.o.type === 'one' || S.shot.o.type === 'airmail') || S.world.events.filter(q => q.type === 'hole').length > 1; if (wow) SND.roar(mine >= 4 ? 0.72 : 0.56); else SND.cheer(); S.heard = true; } buzz([20, 40, 40]); S.cheer = 2.4; Arena.flash(W, at[0], at[1], at[2], 1.5); Arena.burst(W, at, 50, [kit(e.bag.owner, 0).bag, '#ffffff', W.L.main], 1.7, 1.6); if (e.bag === S.bag) call(S.shot.o.type === 'one' ? 'And 1!' : e.bag.slid < 0.14 ? 'Airmail!' : 'In the hole!', '3 points'); }
@@ -600,7 +600,7 @@ function finish() {
   const p = cur(); if (!free()) p.charge = Math.min(100, p.charge + GAIN); if (b.inHole) M.nerve[M.cur] = Math.max(0, M.nerve[M.cur] - CALM); const pt = Phys.points(b), c = cfg(M.cur), now = live(), net = now[M.cur] - S.before[M.cur]; S.last = S.rec; S.lastN = S.world.bags.length;
   if (b.inHole && b.bounced) call('Bank shot!', 'In off another bag', 1300);
   if (b.inHole && b.ahead && b.ahead.inHole) call('Both in!', b.ahead.owner === b.owner ? '6 points' : 'Theirs counts for them', 1300);
-  if (!S.heard && !b.inHole) { const near = b.landed && !(M.mode !== 'practice' && Math.random() < 0.35); if (pt || net > 0) SND.clap(); else if (net < 0 || near || M.mode === 'practice') SND.aww(M.mode === 'practice' ? 0.34 : 0.5); else SND.boo(0.55); }      // in the hole they already cheered; on the board gets a hand; a miss gets a groan or a boo
+  if (!S.heard && !b.inHole) { const near = b.landed && !(M.mode !== 'practice' && Math.random() < 0.35); if (pt || net > 0) ; else if (net < 0 || near || M.mode === 'practice') SND.aww(M.mode === 'practice' ? 0.34 : 0.5); else SND.boo(0.55); }      // in the hole they already cheered; on the board they stay quiet; a miss gets a groan or a boo
   if (!b.inHole) { if (net >= 3) call('Pushed it in!', '+' + net); else if (S.shot.pure && pt) call('Pure', 'Perfect release'); else if (pt) call('On the board', '1 point', 900); else call(b.ground && !b.landed ? (Phys.toBoard(...b.c)[1] < 0.2 ? 'Short' : 'Off the deck') : 'Slid off', 'No points', 900); }
   if (M.mode === 'practice') { const t = M.stat; t.n++; t.pts += Math.max(0, net); if (b.inHole) { t.made++; if (++t.run > save.bestRun) { save.bestRun = t.run; store(); } } else t.run = 0; }
   { const id = myId(M.cur); if (id) { gain(id, b.inHole ? XP.hole : pt ? XP.board : 0); if (b.inHole && M.mode !== 'two') M.zb++; } }
@@ -700,7 +700,7 @@ function endRound() {
 }
 function afterRound() {
   const w = M.pl.findIndex(p => p.score >= (M.to || save.to)); if (w < 0) { M.round++; if (M.fmt > 1) { $('fade').classList.add('on'); setTimeout(() => $('fade').classList.remove('on'), 260); } S.lastCur = ''; return newRack(); }
-  S.phase = 'over'; M.cur = w; if (!M.paid) { M.paid = true; M.pl.forEach((p, t) => new Set(p.ids.map((_, i) => myId(t, i)).filter(Boolean)).forEach(id => gain(id, XP.done + (t === w ? XP.win : 0)))); matchDone(w); payday(w); if (Object.keys(M.gain).length || M.rkd) pushLv(); if (Net.hosting && !M.solo) pub(); } place(); actors.forEach(a => { if (a.userData.near) a.userData.face = Math.PI + (a.userData.team ? 0.25 : -0.25); }); S.cheer = 99; hud(); if (!S.won) { S.won = true; SND.roar(0.72); if (M.mode === 'cpu' && w === 0) { save.wins++; store(); } } if (M.ppr) return stageOver(w);
+  S.phase = 'over'; M.cur = w; if (!M.paid) { M.paid = true; M.pl.forEach((p, t) => new Set(p.ids.map((_, i) => myId(t, i)).filter(Boolean)).forEach(id => gain(id, XP.done + (t === w ? XP.win : 0)))); matchDone(w); payday(w); if (Object.keys(M.gain).length || M.rkd) pushLv(); if (Net.hosting && !M.solo) pub(); } place(); actors.forEach(a => { if (a.userData.near) a.userData.face = Math.PI + (a.userData.team ? 0.25 : -0.25); }); S.cheer = 99; hud(); if (!S.won) { S.won = true; if (M.mode === 'cpu' && w === 0) { save.wins++; store(); } } if (M.ppr) return stageOver(w);
   matchOver(w);
 }
 
@@ -720,7 +720,7 @@ function stepBump(dt) {
     a.position.set(home[0] + dx * k, 0, home[1] + dz * k); const want = t < W1 * 0.8 ? head : t < OUT ? f : t < END - 0.25 ? head + Math.PI : home[2]; let d = want - a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); a.rotation.y += d * Math.min(1, dt * 11);
     if (t < W1 || t > OUT) Character.pose(a, 'walk', dt); else Character.pose(a, 'bump', dt, t < HIT ? Math.max(0, (t - W1 - 0.12) / (HIT - W1 - 0.12)) : Math.max(0.25, 1 - (t - HIT - 0.18) * 2.4));
   });
-  if (was < HIT + 0.04 && t >= HIT + 0.04) { SND.fist(); buzz([25, 30, 25]); S.cheer = Math.max(S.cheer, 1.8); SND.cheer(); Arena.burst(W, [-0.02, b.pair[0].y, -0.95], 26, ['#ffffff', kit(0, 0).bag, kit(1, 0).bag], 0.9); const pay = M.bumped < M.round && b.back !== 'over'; if (pay) { M.bumped = M.round; } call('Respect', '', 1100); }
+  if (was < HIT + 0.04 && t >= HIT + 0.04) { SND.fist(); buzz([25, 30, 25]); S.cheer = Math.max(S.cheer, 1.8); Arena.burst(W, [-0.02, b.pair[0].y, -0.95], 26, ['#ffffff', kit(0, 0).bag, kit(1, 0).bag], 0.9); const pay = M.bumped < M.round && b.back !== 'over'; if (pay) { M.bumped = M.round; } call('Respect', '', 1100); }
   if (t >= END) { S.phase = b.back; S.wait = Math.max(0.6, b.wait || 0); S.bump = null; place(); if (S.phase === 'over') { actors.forEach(a => { if (a.userData.near) a.userData.face = Math.PI; }); $('sheet').hidden = false; } hud(); guide(); }
 }
 
@@ -748,7 +748,7 @@ function bubble(id, a, text) { const e = $(id); if (!text) { e.hidden = true; re
 function stepTaunt(dt) {
   const q = S.tnt; q.t += dt; if (q.block && q.t > 1.6) { q.block = false; ears(1 - q.team); } const turnTo = (a, w) => { const d = w - a.rotation.y; a.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 8); }, f = a => a.userData.team ? 1.15 : -1.15;
   turnTo(q.a, f(q.a)); turnTo(q.b, f(q.b) * 0.85); { const A = q.a.userData, B = q.b.userData; A.talk = q.t > 0.25 && q.t < 1.9; B.talk = q.t > 1.7 && q.t < 2.9; A.mood = q.t > 2 ? 'half' : ''; B.mood = q.t > 0.7 && q.t < 1.5 ? 'angry' : ''; } Character.pose(q.a, q.t < 2 ? q.say[0] : 'stand', dt); Character.pose(q.b, q.t < 1.5 ? 'stand' : q.re[0], dt);
-  bubble('sayA', q.a, q.t > 0.25 && q.t < 2.3 ? q.say[1] : ''); bubble('sayB', q.b, q.t > 1.7 ? q.re[1] : ''); if (q.t > 0.4 && !q.oo) { q.oo = 1; S.cheer = Math.max(S.cheer, 1); SND.ooh(); }
+  bubble('sayA', q.a, q.t > 0.25 && q.t < 2.3 ? q.say[1] : ''); bubble('sayB', q.b, q.t > 1.7 ? q.re[1] : ''); if (q.t > 0.4 && !q.oo) { q.oo = 1; S.cheer = Math.max(S.cheer, 1);  }
   if (q.t > 3.1) { [q.a, q.b].forEach(a => { a.userData.talk = false; a.userData.mood = ''; }); bubble('sayA'); bubble('sayB'); S.phase = q.back; S.wait = Math.max(0.6, q.wait || 0); S.tnt = null; place(); hud(); guide(); if (q.deaf) call(builtIn(cfg(1 - q.team)) && !q.paid ? 'Blocked!' : 'Headphones on', `${cfg(1 - q.team).name} can’t hear the taunt`, 1500); else if (q.first) call('Nervous!', `${cfg(1 - q.team).name}’s nerves are at ${M.nerve[1 - q.team]}%`, 1500); }
 }
 /* ---------- disappointed: the button, and the same reaction on its own after a throw that scores nothing ---------- */
@@ -891,7 +891,6 @@ function step(dt) {
   if (S.show) S.show.rotation.y = Math.sin(S.t * 0.9) * 0.75;
   if (S.phase === 'taunt') stepTaunt(dt); if (S.phase === 'react') stepSad(dt);
   if (S.reaim) { S.reaim = false; if (S.phase === 'aim') guide(); }
-  Sound.bed(!M || S.phase === 'home' || S.phase === 'edit' ? 0 : 0.1 + Math.min(2.4, S.cheer || 0) * 0.03);
   if (S.gsim && S.phase === 'aim') { if (runSim(S.gsim, 3)) { const g = S.gsim; S.gsim = null; showGuide(g); } }
   if (S.phase === 'cpu') think(); if (S.phase === 'bump') stepBump(dt);
   if (charging()) stepCharge(dt); else if (S.phase === 'swing') { S.shot.k += dt / 0.72; if (S.shot.k >= 1) release(); }

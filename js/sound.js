@@ -3,7 +3,7 @@
    A bag on a board = a soft cloth slap, a hollow plywood box ringing for a moment, and resin beads settling. */
 const Sound = (() => {
   let AC, out, wet, bank = null, real = {}, on = () => true, scrape, voice = null, arena = null;
-  const FILES = { board: 6, bag: 4, drop: 4, floor: 3, cheer: 4, boo: 3, clap: 3, aww: 3, roar: 2, ooh: 2, arena: 1 }, HITS = ['board', 'bag', 'drop', 'floor'], STAND = { roar: 'cheer', clap: 'cheer', ooh: 'cheer', aww: 'boo' };
+  const FILES = { board: 6, bag: 4, drop: 4, floor: 3, cheer: 4, boo: 3, aww: 3, roar: 2 }, HITS = ['board', 'bag', 'drop', 'floor'], STAND = { roar: 'cheer', clap: 'cheer', ooh: 'cheer', aww: 'boo' };
   const make = (rate, len, f) => { const n = rate * len | 0, d = new Float32Array(n); f(d, rate, n); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const fade = Math.min(n, rate * 0.02 | 0); for (let i = 0; i < n; i++) { d[i] = d[i] / (pk || 1) * 0.92; if (i > n - fade) d[i] *= (n - i) / fade; } return d; };
   const R = Math.random, vary = (v, k) => v * (1 + (R() * 2 - 1) * k);
   // struck wood: damped modes [hz, seconds to fade, level]
