@@ -563,7 +563,9 @@ function step(dt) {
   Arena.tick(W, dt, S.t, S.cheer > 0);
   if (S.lastPhase !== S.phase && (S.phase === 'aim' || S.phase === 'cpu')) place();
 }
-function draw(dt) { if (self.__hold) R.shadowMap.needsUpdate = true;
+const homeArt = matchMedia('(min-width:860px) and (min-aspect-ratio:11/10)');      // the wide main menu is a picture, so the arena behind it can rest
+function draw(dt) {
+  if (S.phase === 'home' && homeArt.matches && !$('home').hidden) return; if (self.__hold) R.shadowMap.needsUpdate = true;
   resize(); if (!sw) return; const split = S.phase === 'aim' || S.phase === 'cpu', w = split ? sw * SPLIT() : sw;
   if (S.phase === 'replay') { const f = S.last[Math.min(S.last.length - 1, S.ri | 0)], p = f[f.length - 1], z = p[107], y = p[106]; ease(V3(1.5, 0.75, Math.max(B.z0 + 0.55, z + 1.6)), V3(p[105] * 0.5, Math.max(0.2, y * 0.8), Math.min(z, -1) - 0.2), 48, dt, 10); }
   else camera(dt, w, sh);
@@ -849,7 +851,7 @@ function drawLobby() {
 }
 /* ---------- start ---------- */
 $('bMode').onclick = () => S.phase !== 'edit' && (M.mode === 'net' ? openMenu() : openModes()); $('bMenu').onclick = () => S.phase !== 'edit' && openMenu(); $('bChars').onclick = () => { if (M.mode === 'net') return call('Match on', 'Change players after it ends', 1200); if (S.phase === 'aim' || S.phase === 'cpu') openChars(); };
-document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake(); save.fmt = +b.dataset.fmt; store(); openModes(); }); $('hPrac').onclick = () => { wake(); newMatch('practice'); }; $('hChars').onclick = openChars; $('hMake').onclick = () => { wake(); firstEdit(); }; $('hHow').onclick = openHow; $('hAcct').onclick = () => { acct.state !== 'err' && (acct.msg = ''); openAcct(); }; $('hNet').hidden = !Net.available; $('hNet').onclick = () => { wake(); openOnline(); };
+document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake(); save.fmt = +b.dataset.fmt; store(); openModes(); }); $('hPrac').onclick = () => { wake(); newMatch('practice'); }; $('hTop').onclick = () => $('hPrac').click(); $('hChars').onclick = openChars; $('hMake').onclick = () => { wake(); firstEdit(); }; $('hHow').onclick = openHow; $('hAcct').onclick = () => { acct.state !== 'err' && (acct.msg = ''); openAcct(); }; $('hNet').hidden = !Net.available; $('hNet').onclick = () => { wake(); openOnline(); };
 async function boot(kept) {
   try { R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics. Try the page in Chrome or Safari.'; return; }
   PR = LV[save.gfx] || 2; R.setScissorTest(true); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping; cam = new T.PerspectiveCamera(46, 1, 0.05, 800); cam2 = new T.PerspectiveCamera(30, 1, 0.05, 800);
