@@ -233,6 +233,7 @@ const Phys = (() => {
 
   // A plain slide that pushes a bag spends itself doing it: the bag ahead takes the ride and the thrown one stops close behind it.
   const HOT = 0.9, DEC = 9.5, LEAN = 0.45, SPENT = 1.15, plain = q => q.plow === 1 && !q.power && !q.greased;
+  const SK = globalThis.__SK || [3, 0.95, 1.1, 2.7];           // how fast a block skids after it lands: less the more steeply it came down; slowest, fastest
   function step(w) {
     w.t += H;
     const live = w.bags;
@@ -284,6 +285,7 @@ const Phys = (() => {
       }
       if (b.stiff && !flying) b.stiff = Math.max(0, b.stiff - H * (b.sp < 0.7 ? 6 : 0.55));   // a rolling bag slumps as it slows
       if (b.skid && !b.greased && b.landed && !b.inHole && !b.collect && !b.keep && b.power !== 'magnet' && b.sp > SKIP) { const [x, s, h] = toBoard(...b.c); if (h > -0.01 && Math.hypot(x, s - B.holeS) < 0.2) ay += G * 0.85 * Math.min(1, (b.sp - SKIP) / 0.7); }   // too hot: a fast slide skips across the hole
+      if (b.skate && flying) b.skate = [b.vc[1] * B.sin - b.vc[2] * B.cos, -(b.vc[1] * B.cos + b.vc[2] * B.sin), b.vc[0]];
       const damp = flying ? 0 : b.stiff ? 0.0008 : 0.012;               // fill shifting inside the bag soaks up energy
       for (let i = 0; i < NP * 3; i += 3) {
         v[i] += ax * H; v[i + 1] += ay * H; v[i + 2] += az * H;
@@ -329,6 +331,10 @@ const Phys = (() => {
       }
       if (b.lift && w.t - b.lift < 0.02 && !b.inHole) { const h = b.vc[1] * B.cos + b.vc[2] * B.sin, d = h > 0.8 ? 0.8 - h : 0; if (d) { for (let i = 0; i < NP * 3; i += 3) { v[i + 1] += d * B.cos; v[i + 2] += d * B.sin; } measure(b); } }   // climbs over without popping into the air
       if (b.kill) { for (let i = 0; i < NP * 3; i++) v[i] = b.vc[i % 3] + (v[i] - b.vc[i % 3]) * (1 - b.kill); b.kill = 0; }   // the deck grabs the edge and eats some spin
+      if (b.skate && b.landed && !b.inHole) {              // a block shot: the fill takes the hit, the bag keeps some of its speed and skids forward until the cloth grabs. A flat throw skids farther than a high one
+        const vs = b.vc[1] * B.sin - b.vc[2] * B.cos, vn = b.vc[1] * B.cos + b.vc[2] * B.sin, d = b.skate, vt = d[0], to = Math.max(SK[2], Math.min(SK[3], SK[0] - SK[1] * d[1] / Math.max(0.5, vt))), f = vt > 0.1 ? Math.min(1, to / vt) : 1, ts = vt * f, tx = d[2] * f, un = Math.max(vn, -0.35);
+        for (let i = 0; i < NP * 3; i += 3) { const wx = (v[i] - b.vc[0]) * 0.4, wy = (v[i + 1] - b.vc[1]) * 0.4, wz = (v[i + 2] - b.vc[2]) * 0.4; v[i] = tx + wx; v[i + 1] = ts * B.sin + un * B.cos + wy; v[i + 2] = -ts * B.cos + un * B.sin + wz; } b.skate = 0; measure(b);
+      }
       if (b.touch) {                                       // the loaded back edge (or the low side of a cut) digs in
         if (b.veer) { const vs = b.vc[1] * B.sin - b.vc[2] * B.cos, dv = vs * b.veer; for (let i = 0; i < NP * 3; i += 3) v[i] += dv; }   // an angled slide turns across the board as it lands
         if (b.drive) { const vs = b.vc[1] * B.sin - b.vc[2] * B.cos, dv = vs * 0.3 * b.drive; for (let i = 0; i < NP * 3; i += 3) { v[i] += b.vc[0] * 0.3 * b.drive; v[i + 1] += dv * B.sin; v[i + 2] -= dv * B.cos; } }   // thrown over 100: it drives through whatever is in front of it
