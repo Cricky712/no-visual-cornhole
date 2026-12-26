@@ -76,10 +76,10 @@ h2{font:400 31px/1.05 var(--show)}
   <div class="over" id="wind"><svg id="vane" width="20" height="20" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="mph">0 mph</span></div>
   <div class="over" id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="bReplay" aria-label="Replay last throw" hidden><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg></button><button id="zReset" aria-label="Reset camera"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 14"/></svg></button></div>
   <div class="over" id="tip">Drag to aim. Blue lands, yellow stops.</div>
-  <svg class="over" id="meter" aria-hidden="true" hidden><defs><linearGradient id="aGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22c1ff"/><stop offset=".5" stop-color="#2be08a"/><stop offset=".8" stop-color="#ffd52e"/><stop offset="1" stop-color="#ff4630"/></linearGradient></defs>
-    <path class="arc" id="aOut"/><path class="arc" id="aBase"/><path class="arc" id="aPast"/><path class="arc" id="aOver"/><path class="arc" id="fill"/><path class="arc g p" id="good"/><path class="arc g l" id="lGood"/><g id="aTicks"></g><path class="arc b p" id="best"/><path class="arc b l" id="lBest"/><g id="aLine"><path d="M0 23l13 20h-26z"/></g><g id="mark"><path d="M-6-25h12v50h-12z"/></g>
+  <svg class="over" id="meter" aria-hidden="true" hidden><defs><linearGradient id="aGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22c1ff"/><stop offset=".5" stop-color="#2be08a"/><stop offset=".8" stop-color="#ffd52e"/><stop offset="1" stop-color="#ff4630"/></linearGradient><linearGradient id="mGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".35" stop-color="#e2a432"/><stop offset=".6" stop-color="#fbd873"/><stop offset="1" stop-color="#b87a1c"/></linearGradient></defs>
+    <path class="arc" id="aDk"/><path class="arc" id="aOut"/><path class="arc" id="aHi"/><path class="arc" id="aBase"/><path class="arc cc dm" id="c1"/><path class="arc cc dm" id="c2"/><path class="arc cc dm" id="c3"/><path class="arc cc dm" id="c4"/><path class="arc" id="aPast"/><path class="arc" id="aOver"/><path class="arc cc" id="f1"/><path class="arc cc" id="f2"/><path class="arc cc" id="f3"/><path class="arc cc" id="f4"/><path class="arc" id="fill"/><path class="arc g p" id="good"/><path class="arc g l" id="lGood"/><g id="aTicks"></g><path class="arc b p" id="best"/><path class="arc b l" id="lBest"/><path class="arc" id="aGl"/><path id="aZap"/><g id="aLine"><path d="M0 23l13 20h-26z"/></g><g id="mark"><path class="o" d="M0-34L14-25V25L0 34L-14 25V-25z"/><path class="n" d="M0-25L7.500-19V19L0 25L-7.500 19V-19z"/><path class="v" d="M0-18q3.500 0 3.500 4V14q0 4-3.500 4t-3.500-4V-14q0-4 3.500-4z"/><path class="twk" d="M20-24q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9z"/><path class="twk" d="M-20 14q.8 6 6 7-5.200.8-6 7-.8-6-6-7 5.200-.8 6-7z"/></g>
     <svg x="100%" y="0" overflow="visible"><text id="mTitle" x="-16" y="36">Power</text><text id="mPct" x="-16" y="90">0%</text></svg></svg>
-  <div class="over" id="taunts" hidden></div><div class="over say" id="sayA" hidden></div><div class="over say" id="sayB" hidden></div>
+  <div class="over" id="ult"></div><div class="over" id="taunts" hidden></div><div class="over say" id="sayA" hidden></div><div class="over say" id="sayB" hidden></div>
   <div class="over" id="prc" hidden></div><button class="over" id="bEnd" hidden>End match</button><div class="over" id="call" role="status"></div>
 </main>
 <style>
@@ -260,6 +260,15 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 @media(max-height:680px) and (max-width:859px){#panel #hint{display:none}}
 #panel #types button[aria-pressed=true]{justify-content:flex-start;padding-left:5px}#play>.row>#bBump{white-space:normal;text-align:center}
 #panel #play>.row>#bBump{padding-inline:9px}#panel #play>.row>#bBump *{white-space:normal}
+/* power bar: gold tube with glowing colors */
+#aOut{stroke:url(#mGold);stroke-width:39}#aDk{stroke:#4a2a08;stroke-width:44}#aHi{stroke:#fff0b0;stroke-width:33.5}#aBase{stroke:#3b2208;stroke-width:31}#meter .cc{stroke-width:26}#meter .dm{opacity:.86}#c1,#f1{stroke:#23c994}#c2,#f2{stroke:#1f62ea}#c3,#f3{stroke:#f09a10}#c4,#f4{stroke:#e0301f}#f1{stroke:#3df0b6}#f2{stroke:#3f8dff}#f3{stroke:#ffbf26}#f4{stroke:#ff4b32}
+#aPast{stroke:#b01633;stroke-width:26}#aOver{stroke:#d5162c;stroke-width:26}#meter .g{stroke:#fff3b466;stroke-width:26}#meter .b{stroke:#fffbe6;stroke-width:26}#fill{stroke:#fff;stroke-width:7;opacity:.62}#aGl{stroke:#fff;stroke-width:4;opacity:.3;transform:translate(-5px,-6px)}
+#aZap{fill:none;stroke:#fff8d8;stroke-width:1.7;stroke-linejoin:round;opacity:.85}@media(prefers-reduced-motion:no-preference){#aZap{animation:zap .5s steps(2) infinite}@keyframes zap{50%{opacity:.35;stroke:#ffe27a}}.twk{animation:twk 1.1s ease-in-out infinite alternate}.twk:nth-child(2n){animation-delay:-.7s}@keyframes twk{from{opacity:.25}}}
+#aTicks path.tk{stroke:#ffe08a;stroke-width:4;paint-order:stroke}#aTicks path.tk0{stroke:#5a340a;stroke-width:7}#meter .twk{fill:#ffe98a;stroke:none}#meter text{fill:#fff3d6;stroke:#4a2a10;stroke-width:6px;font-size:21px}#aTicks .q{font-size:32px;fill:#ffd04a}#meter #mPct{fill:#ffd04a;stroke-width:10px}#meter #mTitle{fill:#fff3d6}
+#aLine path{fill:url(#mGold);stroke:#4a2a08;stroke-width:3}#mark .o{fill:url(#mGold);stroke:#4a2a08;stroke-width:3}#mark .n{fill:#123b46;stroke:#fff0b0;stroke-width:1.5}#mark .v{fill:#6dffe0;stroke:none}#meter.hit #mark .v{fill:#fff}#meter.hit #mark .o{stroke:#fff}
+#ult{inset:0;opacity:0;transition:opacity .22s;background:repeating-conic-gradient(from 0deg at 50% 62%,#ffe04a00 0 4deg,#ffe04a2e 4.4deg 5.2deg,#ffe04a00 5.6deg 9deg),radial-gradient(ellipse 62% 74% at 50% 58%,#ffcf2a00 30%,#4a3a00a8 66%,#120e00e8);-webkit-mask:radial-gradient(ellipse 46% 60% at 50% 58%,#0000 55%,#000);mask:radial-gradient(ellipse 46% 60% at 50% 58%,#0000 55%,#000)}#ult.on{opacity:1}
+#ult.on~#call{top:auto;bottom:10px;transform:none;left:0;right:0;font-size:34px}
+#aTicks .ec{stroke:url(#mGold);stroke-width:7;stroke-linecap:round}#aTicks .ec0{stroke:#4a2a08;stroke-width:12;stroke-linecap:round}
 </style>
 <div id="login"><div id="lgP"><img id="lgTop" src="people/login_top.webp" alt="No Visual Cornhole. Championship Arena. 27 feet, 4 bags, no excuses" width="1382" height="928" loading="lazy">
 <div id="lgBody"><img class="lgC" id="lgL" src="people/login_l.webp" alt="" loading="lazy"><img class="lgC" id="lgR" src="people/login_r.webp" alt="" loading="lazy"><h1><span id="lgT">Player login</span><small id="lgS">Sign in to play</small></h1>
@@ -276,14 +285,14 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="js/toon.js?v=28509597"></script>
 <script src="js/physics.js?v=bd0fc47e"></script>
 <script src="js/chibi.js?v=5ddafe72"></script>
-<script src="js/sprites.js?v=2b32eadf"></script>
+<script src="js/sprites.js?v=1af5b5e9"></script>
 <script src="js/character.js?v=c605c5ff"></script>
-<script src="js/scene.js?v=55cb7383"></script>
+<script src="js/scene.js?v=0d9c98c3"></script>
 <script src="js/sound.js?v=545eec7a"></script>
 <script src="js/music.js?v=6e9e6af5"></script>
-<script src="js/online.js?v=2b2e665c"></script>
+<script src="js/online.js?v=82a305fc"></script>
 <script src="js/lobby.js?v=ce6ea22b"></script>
-<script src="js/game.js?v=56889d51"></script>
+<script src="js/game.js?v=f52af35a"></script>
 <script src="lib/cloud.js?v=1250e425" defer></script>
 </body>
 </html>
