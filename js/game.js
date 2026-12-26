@@ -248,7 +248,7 @@ function charOf(id, gear) {                                   // the player in w
 
 /* ---------- sound ---------- */
 let stg = null;                                               // the player on the selection platform
-let AC; const wake = () => { if (!save.sound && !save.music) return; try { AC = AC || new (self.AudioContext || webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); Sound.start(AC, () => save.sound); Music.level(save.music ? save.mvol : 0); if (save.music) Music.start(AC); } catch (e) {} };
+let AC; const wake = () => { if (!save.sound && !save.music) return; try { AC = AC || new (self.AudioContext || webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); if (self.nvIntro) { if (save.music) Music.prime(true); return; } Sound.start(AC, () => save.sound); Music.level(save.music ? save.mvol : 0); if (save.music) Music.start(AC); } catch (e) {} };
 function noise(len, freq, vol, q = 1, type = 'lowpass', slide = 1) {
   if (!AC || !save.sound) return; const n = AC.sampleRate * len | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = type; f.Q.value = q; f.frequency.value = freq; f.frequency.exponentialRampToValueAtTime(freq * slide, AC.currentTime + len); g.gain.value = vol; s.connect(f).connect(g).connect(AC.destination); s.start();
@@ -1349,7 +1349,7 @@ const musicRow = () => { const two = (k, l) => `<div class="pan">${l}<div class=
 Music.choose(save.song || 'mix'); Music.watch(() => { const e = $('nowS'); if (e) e.textContent = Music.now() ? 'Now playing: ' + Music.now() : 'Starting…'; });
 const songMark = () => { save.song = Music.pick; store(); document.querySelectorAll('#songs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === Music.pick)); };
 const musicBind = () => { if ($('songs')) { $('songs').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); Music.choose(b.dataset.v); songMark(); }; $('nxtS').onclick = () => { wake(); Music.next(); songMark(); }; } const v = $('mv'); if (v) { v.oninput = () => { save.mvol = +v.value; $('mvo').textContent = Math.round(save.mvol * 100) + '%'; Music.level(save.mvol); }; v.onchange = store; } };
-addEventListener('pointerup', () => wake()); addEventListener('visibilitychange', () => { if (AC) { document.hidden ? AC.suspend() : AC.resume(); Music.rest(document.hidden); } });
+addEventListener('pointerup', () => wake()); addEventListener('nv-intro-end', () => wake()); if (self.nvIntro && save.music) setTimeout(() => { if (self.nvIntro) Music.prime(); }, 2500); addEventListener('visibilitychange', () => { if (AC) { document.hidden ? AC.suspend() : AC.resume(); Music.rest(document.hidden); } });
 
 /* ---------- online ---------- */
 const HEX = /^#[0-9a-f]{6}$/i, num = (v, a, b, d) => Number.isFinite(+v) ? clamp(+v, a, b) : d;

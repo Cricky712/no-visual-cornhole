@@ -38,10 +38,11 @@ h2{font:400 31px/1.05 var(--show)}
 (() => {
   const box = document.getElementById('intro'), v = box.querySelector('video'), snd = document.getElementById('inSnd'), skip = document.getElementById('inSkip'); let done = false, seen = -1, still = 0, off = false, test = false;
   try { off = JSON.parse(localStorage.getItem('sundown.v1') || '{}').sound === false; test = !!localStorage.getItem('nv.intro'); } catch (e) {}
-  const end = now => { if (done) return; done = true; clearInterval(watch); removeEventListener('keydown', keys, true); const a = v.volume, t0 = performance.now(), f = setInterval(() => { const k = (performance.now() - t0) / 500; try { v.volume = Math.max(0, a * (1 - k)); } catch (e) {} if (k >= 1) { clearInterval(f); v.pause(); v.removeAttribute('src'); v.load(); box.remove(); } }, 40); box.classList.add('out'); };
+  self.nvIntro = true;      // the game keeps its music quiet until this is over
+  const end = now => { if (done) return; done = true; self.nvIntro = false; dispatchEvent(new Event('nv-intro-end')); clearInterval(watch); removeEventListener('keydown', keys, true); const a = v.volume, t0 = performance.now(), f = setInterval(() => { const k = (performance.now() - t0) / 500; try { v.volume = Math.max(0, a * (1 - k)); } catch (e) {} if (k >= 1) { clearInterval(f); v.pause(); v.removeAttribute('src'); v.load(); box.remove(); } }, 40); box.classList.add('out'); };
   const keys = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); end(); } };
   const watch = setInterval(() => { if (document.hidden) return; if (v.currentTime === seen) { still += 0.5; if (still >= 6) end(); } else { still = 0; seen = v.currentTime; } }, 500);      // a video that cannot load or play never blocks the game
-  if (navigator.webdriver && !test) { clearInterval(watch); done = true; box.remove(); return; }
+  if (navigator.webdriver && !test) { clearInterval(watch); done = true; self.nvIntro = false; box.remove(); return; }
   const picture = () => { v.poster = 'people/intro_end.webp'; snd.hidden = true; setTimeout(end, 2200); };
   const unmute = () => { v.muted = false; snd.hidden = true; const p = v.play(); if (p) p.catch(() => {}); };
   skip.onclick = e => { e.stopPropagation(); end(); }; box.onclick = () => { if (!done && v.muted && !off) unmute(); }; v.onended = end; v.onerror = end; addEventListener('keydown', keys, true);
@@ -488,10 +489,10 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="js/character.js?v=05a12132"></script>
 <script src="js/scene.js?v=4f7a40a6"></script>
 <script src="js/sound.js?v=bff93b8f"></script>
-<script src="js/music.js?v=6e9e6af5"></script>
+<script src="js/music.js?v=fca40768"></script>
 <script src="js/online.js?v=13416198"></script>
 <script src="js/lobby.js?v=13eac248"></script>
-<script src="js/game.js?v=ec8cbf8a"></script>
+<script src="js/game.js?v=464edfe1"></script>
 <script src="lib/cloud.js?v=1250e425" defer></script>
 </body>
 </html>
