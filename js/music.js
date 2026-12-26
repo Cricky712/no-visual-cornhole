@@ -1,4 +1,4 @@
-/* The soundtrack: seven original songs made for this game. Six are recordings in music/, streamed one at a time; "Backyard Funk" is a
+/* The soundtrack: six original songs made for this game. Five are recordings in music/, streamed one at a time; "Backyard Funk" is a
    16-bar loop written as note lists and rendered once on the phone, so there is music even if a recording cannot load. */
 const Music = (() => {
   const BPM = 112, BEAT = 60 / BPM, BARS = 16, LEN = BARS * 4 * BEAT, TAIL = 1.2, RATE = 32000, hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -27,11 +27,12 @@ const Music = (() => {
     const raw = await X.startRendering(), n = LEN * RATE | 0, buf = new (self.AudioBuffer)({ numberOfChannels: 2, length: n, sampleRate: RATE }); let pk = 0;
     for (let c = 0; c < 2; c++) { const s = raw.getChannelData(c), d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = s[i]; for (let i = n; i < s.length; i++) d[i - n] += s[i]; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); } for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= 0.9 / pk; } return buf;   // the last echoes wrap round, so the loop has no gap
   }
-  const SONGS = [['festival', 'Festival Lights', 'Progressive house'], ['neon', 'Neon Boards', 'Future bass'], ['airmail', 'Airmail Special', 'Trance'], ['tropic', 'Sunset Slide', 'Tropical house'], ['bagger', 'Four Bagger', 'Drum and bass'], ['cutshot', 'Cut Shot', 'Bass house'], ['funk', 'Backyard Funk', 'Funk']];
-  const LOUD = 0.6, bad = new Set(); let AC, gain, el, loop, loopBuf, want = 0, pick = 'mix', cur = '', queue = [], turn = 0, tm = 0, ready = '', wired = false, tell = () => {};
+  const SONGS = [['festival', 'Festival Lights', 'Progressive house'], ['neon', 'Neon Boards', 'Future bass'], ['airmail', 'Airmail Special', 'Trance'], ['tropic', 'Sunset Slide', 'Tropical house'], ['bagger', 'Four Bagger', 'Drum and bass'], ['funk', 'Backyard Funk', 'Funk']];
+  const LOUD = 0.6, MENU = 'neon', bad = new Set(); let atMenu = true, AC, gain, el, loop, loopBuf, want = 0, pick = 'mix', cur = '', queue = [], turn = 0, tm = 0, ready = '', wired = false, tell = () => {};
   const title = id => (SONGS.find(q => q[0] === id) || ['', ''])[1];
-  function upNext() {                                         // shuffle: every song once before any comes round again
-    if (pick !== 'mix' && !bad.has(pick)) return pick; queue = queue.filter(q => !bad.has(q)); if (!queue.length) { queue = SONGS.map(q => q[0]).filter(q => !bad.has(q) && q !== cur); for (let i = queue.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; } } return queue.shift() || 'funk';
+  const upNext = () => atMenu ? bad.has(MENU) ? 'funk' : MENU : pick !== 'mix' && !bad.has(pick) ? pick : deal();      // the menu has its own song
+  function deal() {                                           // shuffle: every song once before any comes round again; the menu song stays on the menu
+    queue = queue.filter(q => !bad.has(q)); if (!queue.length) { queue = SONGS.map(q => q[0]).filter(q => !bad.has(q) && q !== cur && q !== MENU); for (let i = queue.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; } } return queue.shift() || 'funk';
   }
   function halt() { clearTimeout(tm); if (loop) { try { loop.stop(); } catch (e) {} loop = null; } if (el) el.pause(); }
   function player() { if (el) return; el = new Audio(); el.preload = 'auto'; el.onended = () => play(upNext()); el.onerror = () => { if (el.dataset.id !== cur) return; bad.add(cur); play(upNext()); }; }
@@ -48,8 +49,9 @@ const Music = (() => {
   }
   function start(ac) { if (!gain) { AC = ac; gain = AC.createGain(); gain.gain.value = 0; gain.connect(AC.destination); level(want); } if (want > 0 && !cur) play(ready || upNext()); }
   function level(v) { const was = want; want = v; if (!gain) return; gain.gain.setTargetAtTime(v * v * LOUD, AC.currentTime, 0.25); if (v <= 0 && was > 0) { turn++; const t = turn; setTimeout(() => { if (t === turn) { halt(); cur = ''; tell(); } }, 700); } }
-  function choose(id) { pick = id === 'mix' || SONGS.some(q => q[0] === id) ? id : 'mix'; queue = []; if (gain && want > 0 && pick !== 'mix' && pick !== cur) play(pick); }
-  const next = () => { if (!gain || want <= 0) return; if (pick === 'mix') return play(upNext()); const L = SONGS.map(q => q[0]), i = L.indexOf(cur); pick = L[(i + 1) % L.length]; play(pick); };
+  function choose(id) { pick = id === 'mix' || SONGS.some(q => q[0] === id) ? id : 'mix'; queue = []; if (!gain || want <= 0) return; if (pick !== 'mix') { if (pick !== cur) play(pick); } else if (atMenu && cur !== MENU) play(upNext()); }
+  function scene(menu) { if (menu === atMenu) return; atMenu = menu; ready = ''; if (!gain || want <= 0) return; const id = upNext(); if (id !== cur) play(id); }      // called as you move between the menu and a match
+  const next = () => { if (!gain || want <= 0) return; if (pick === 'mix') return play(deal()); const L = SONGS.map(q => q[0]), i = L.indexOf(cur); pick = L[(i + 1) % L.length]; play(pick); };
   const rest = off => { if (!el || !cur || !turn || cur === 'funk') return; off ? el.pause() : want > 0 && el.play().catch(() => {}); };   // the app was hidden or came back
-  return { start, prime, level, render, LEN, SONGS, choose, next, rest, get pick() { return pick; }, get cur() { return cur; }, now: () => title(cur), watch: f => { tell = f; } };
+  return { scene, start, prime, level, render, LEN, SONGS, choose, next, rest, get pick() { return pick; }, get cur() { return cur; }, now: () => title(cur), watch: f => { tell = f; } };
 })();
