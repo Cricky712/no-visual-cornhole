@@ -1,6 +1,6 @@
 /* Online matches: phones connect straight to each other. The host's phone passes messages along; a free matchmaking service only introduces them. */
 const Net = (() => {
-  const VERSION = 48, PRE = 'novisualcornhole-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let peer = null, links = [], beat, on = () => {}, api;
+  const VERSION = 49, PRE = 'novisualcornhole-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let peer = null, links = [], beat, on = () => {}, api;
   const opts = () => Object.assign({ debug: 0 }, self.NV_PEER || {}), newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => ABC[v % ABC.length]).join('');
   const open = () => links.filter(l => l.c.open), raw = (l, m) => { try { l.c.send(m); } catch (e) { console.warn('send', e); } };
   function wire(c, idx) {
@@ -8,7 +8,7 @@ const Net = (() => {
     c.on('data', m => { if (!links.includes(l)) return; l.seen = Date.now(); if (!m || typeof m !== 'object' || m.t === 'ping') return; if (api.hosting) { if (m.t === 'hello') l.ok = m.v === VERSION; if (!l.ok) return raw(l, { t: 'nope', why: 'That match is on a different version. Both of you should refresh the page.' }); m.from = l.idx; } try { on(m, api.hosting ? l.idx : m.from || 0, l); } catch (e) { console.warn('message', e); } });
     const gone = () => { if (!links.includes(l)) return; links = links.filter(x => x !== l); on({ t: 'left' }, l.idx); }; c.on('close', gone); c.on('error', gone); l.gone = gone; return l;
   }
-  function pulse() { clearInterval(beat); beat = setInterval(() => { open().forEach(l => raw(l, { t: 'ping' })); links.slice().forEach(l => { if (!document.hidden && Date.now() - Math.max(l.seen, api.woke) > 60000) { try { l.c.close(); } catch (e) {} l.gone(); } }); }, 4000); }
+  function pulse() { clearInterval(beat); beat = setInterval(() => { open().forEach(l => raw(l, { t: 'ping' })); links.slice().forEach(l => { if (!document.hidden && Date.now() - Math.max(l.seen, api.woke) > 35000) { try { l.c.close(); } catch (e) {} l.gone(); } }); }, 4000); }
   addEventListener('visibilitychange', () => { if (!document.hidden) api.woke = Date.now(); });
   addEventListener('pagehide', () => { links.forEach(l => raw(l, { t: 'bye' })); });
   const why = e => ({ 'peer-unavailable': 'No match with that code. Check it and try again.', network: 'Could not reach the matchmaking service. Check your connection.', 'server-error': 'The matchmaking service is not answering. Try again in a minute.', 'browser-incompatible': 'This browser does not support online play.' }[e && e.type] || 'Could not connect. Try again, or switch between Wi-Fi and mobile data.');
