@@ -283,7 +283,7 @@ const PZ = 0.74, BOX = [-0.62, 0.58], from = () => [BOX[M ? M.cur : 0] + 0.26, 1
 
 /* Single player: one stage per character. Each opponent averages a set number of points per round (PPR), from 3 up to 10. */
 const LADDER = ['p-skeeter', 'p-kimmy', 'p-trixie', 'p-monty', 'p-dawson', 'p-chief', 'p-zelda', 'p-nix', 'p-chloe', 'p-jax', 'p-mei', 'p-blade', 'p-steve', 'p-nahzty', 'p-dusty', 'p-hoshi', 'p-cizzor', 'p-cricky'], STAGES = LADDER.length;
-const stagePPR = i => 3 + 7 * i / (STAGES - 1), stageTo = i => i < 6 ? 11 : i < 12 ? 15 : 21, foe = i => Character.PRESETS.find(p => p.id === LADDER[i]), cleared = () => clamp(save.stage | 0, 0, STAGES);
+const stagePPR = i => 3 + 7 * i / (STAGES - 1), stageTo = () => 21, foe = i => Character.PRESETS.find(p => p.id === LADDER[i]), cleared = () => clamp(save.stage | 0, 0, STAGES);
 /* Online team-up: two friends against two computer players. The stage's own character brings the one from the stage before. */
 const duoFoes = i => [LADDER[i], LADDER[i ? i - 1 : 1]].map(id => Character.PRESETS.find(p => p.id === id)), duoDone = i => !!(save.duo >> i & 1), duoAt = () => { let i = 0; while (i < STAGES - 1 && duoDone(i)) i++; return i; };
 const startStage = i => { closeSheet(); newMatch('cpu', null, null, i); call('Stage ' + (i + 1), `${foe(i).name}, ${stagePPR(i).toFixed(1)} points per round. First to ${stageTo(i)}`, 2200); };
@@ -376,11 +376,11 @@ function hud() {
   const aim = S.phase === 'aim', prac = M.mode === 'practice';
   const mt = M.mode === 'net' ? myTeam() : isCpu(M.cur) ? 0 : M.cur, fr = free(), myBar = fr ? 0 : M.pl[mt].chs[mySeat(mt)], ready = fr || myBar >= ULT, sl = $('pows').scrollLeft, keys = Object.keys(POW).filter(k => !prac || k !== 'gust');
   $('pows').innerHTML = keys.map((k, i) => `<button class="pow" data-k="${k}" data-i="${i}" aria-pressed="${!!S.armed && S.armed.k === k}" ${aim && ready ? '' : 'disabled'}>${ico(POW[k].i)}${POW[k].s || POW[k].n}</button>`).join(''); $('pows').scrollLeft = sl;
-  $('charge').hidden = false; $('charge').classList.toggle('full', ready); $('chTxt').innerHTML = fr ? '<b>Ultimate</b> Free in practice' : ready ? '<b>Ultimate</b> Ready! One tap, can’t miss' : (M.fmt > 1 ? '<b>Your ultimate</b> Needs 100%' : '<b>Ultimate</b> Needs 100%'); $('chPct').textContent = fr ? '' : myBar + '%'; $('skT').innerHTML = `<b>Skill Shots</b> ${fr ? 'Free in practice' : '25% and the 3x combo'}`; $('chBar').style.width = (fr ? 100 : myBar) + '%';
+  $('charge').hidden = false; $('charge').classList.toggle('full', ready); $('chTxt').innerHTML = fr ? '<b>Ultimate</b>' + ROS + 'Free in practice' : ready ? '<b>Ultimate</b>' + ROS + 'Ready! One tap, can’t miss' : (M.fmt > 1 ? '<b>Your ultimate</b>' + ROS + 'Needs 100%' : '<b>Ultimate</b>' + ROS + 'Needs 100%'); $('chPct').textContent = fr ? '' : myBar + '%'; $('skT').innerHTML = `<b>Skill Shots</b>${ROS}${fr ? 'Free in practice' : '25% and the 3x combo'}`; $('chBar').style.width = (fr ? 100 : myBar) + '%';
   const isCut = S.type === 'cut'; $('shapeTxt').textContent = isCut ? curveTxt() : S.type === 'slide' ? `${angTxt()} · ${trajTxt()} trajectory` : `${Math.round(S.loft)}° · ${curveTxt()}`; $('cutRows').hidden = !isCut; $('curveRow').hidden = $('loftRow').hidden = isCut; $('angRow').hidden = S.type !== 'slide' || !!(S.armed && OWN.includes(S.armed.k)); { const rn = Math.max(0.2, B.holeS - S.aim[1]), b0 = S.aim[0] + rn * Math.tan(S.ang * Math.PI / 180), lim = v => clamp(Math.floor(Math.atan(Math.max(0, v) / rn) * 180 / Math.PI), 0, 18); $('ang').max = Math.max(S.ang, lim(0.2 + b0)); $('ang').min = Math.min(S.ang, -lim(0.2 - b0)); } $('ang').value = S.ang; $('ang').disabled = !aim; $('oAng').textContent = angTxt(); { const mid = !['aim', 'cpu'].includes(S.phase); $('shape').style.display = mid ? 'none' : ''; $('pows').hidden = !$('shape').hidden && !mid; }   /* sliders get out of the way so the power bar has room */ $('cutA').value = S.cutA; $('cutD').value = S.cutD; $('oCutA').textContent = S.cutA + '°'; $('oCutD').textContent = CUTD(S.cutD).replace(' cut', ''); $('cutA').disabled = $('cutD').disabled = !aim; document.querySelectorAll('#cutDir button').forEach(b => { b.setAttribute('aria-pressed', (b.dataset.v === '-1') === (S.curve < 0)); b.disabled = !aim; }); $('oLoft').textContent = Math.round(S.loft) + '° ' + trajTxt(); $('oCurve').textContent = curveTxt(); $('loft').value = S.loft; $('curve').value = S.curve;
   $('types').innerHTML = Object.entries(TYPES).filter(([k]) => !HID.includes(k)).map(([k, v]) => `<button data-k="${k}" aria-pressed="${S.type === k && !(S.armed && OWN.includes(S.armed.k))}" ${aim && (!isSkill(k) || S.armed || has(M.cur, SKILL)) ? '' : 'disabled'} class="${isSpec(k) ? 'spec' : ''}">${ico(v.i)}<span>${v.n}<small>${isSkill(k) ? fr ? '3x combo' : '25%' : 'Free'}</small></span>${isSpec(k) ? '<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.6 5.7 21.500l1.600-7.2L2 9.6 9 9z"/></svg>' : ''}</button>`).join('');
   document.querySelectorAll('#side button').forEach(b => { b.setAttribute('aria-pressed', (b.dataset.v === '1') === S.stick); b.disabled = !aim || ['sticky', 'soap', 'one'].includes(S.type); }); $('loft').disabled = $('curve').disabled = !aim;
-  const h = $('hint'); h.innerHTML = '<b></b><span></span>'; const say = (a, b) => { h.children[0].textContent = a; h.children[1].textContent = b; };
+  const h = $('hint'); h.innerHTML = '<b></b><span></span>' + ico(S.armed ? POW[S.armed.k].i : TYPES[S.type].i); const say = (a, b) => { h.children[0].textContent = a; h.children[1].textContent = b; };
   if (S.phase === 'power') say('Power', comboOn() ? 'Tap between 90 and 100. Combo is next.' : pushy() ? S.loft < 40 ? 'Up to 100 pushes one in. Over 100 sends both.' : 'Trajectory is too high to push both in.' : 'Tap between 90 and 100.'); else if (S.phase === 'one') say(TYPES[S.type].n, 'Tap on each white mark, 3 in a row.'); else if (S.phase === 'line') say('Line', 'Tap on the white line. Early pulls right, late left.');
   else if (S.phase === 'spin') say('Bag spin', S.spn && S.spn.t >= SPIN.stop ? cfg(M.cur).name + ' throws first.' : 'The top seam points to who throws first.'); else if (S.phase === 'cpu') say(cfg(M.cur).name, 'is lining up a shot.'); else if (S.armed) say(POW[S.armed.k].n, POW[S.armed.k].d);
   else if (aim && jit(M.cur)) say('Nervous!', canEars() ? 'Turn up your headphones to block it out.' : calmOf(cfg(M.cur)) ? `Your headphones block ${Math.round(calmOf(cfg(M.cur)) * 100)}% of the taunt.` : 'Your meter runs faster this round.'); else if (aim) say(TYPES[S.type].n, isSpec(S.type) ? 'Specialty shot. Bigger sweet spot.' : S.type === 'slide' && S.stick ? 'Sticky side: stops where it lands, to block.' : TYPES[S.type].d); else if (S.phase === 'swing' || S.phase === 'fly') say('In the air', ''); else say(cfg(S.phase === 'taunt' ? S.tnt.team : M.cur).name, S.phase === 'react' ? 'Not happy with that one.' : S.phase === 'taunt' ? 'Talking trash.' : S.phase === 'bump' ? 'Meeting at the line.' : S.phase === 'round' ? 'Round over. Show some respect.' : 'Bag down.');
@@ -388,6 +388,7 @@ function hud() {
   $('bRack').hidden = !prac; $('bBump').hidden = prac; $('bRack').disabled = !(aim || met); $('bBump').disabled = !(aim || S.phase === 'round' || S.phase === 'cpu'); const ear = canEars(); $('bEars').hidden = !ear; $('bTaunt').hidden = prac || ear; $('bTaunt').disabled = !canTaunt(); $('tCost').textContent = prac || M.brag[tauntTeam()] !== M.round ? '50%' : 'Used'; $('bSad').hidden = prac; $('bSad').disabled = prac || !canSad(myTeam()); $('bTaunt').classList.toggle('hot', canTaunt()); if (!canTaunt()) $('taunts').hidden = true; $('bBump').classList.toggle('hot', S.phase === 'round' && M.bumped < M.round); $('bReplay').hidden = !(S.last && aim); $('meter').toggleAttribute('hidden', !met); const split = aim || S.phase === 'cpu'; $('split').hidden = $('zoom').hidden = !split; $('tip').hidden = !aim; $('score').hidden = S.phase === 'edit' || S.phase === 'home'; $('ttl').hidden = !$('score').hidden; $('wind').hidden = $('score').hidden || met || sp < 0.1;
   const line = S.phase === 'over' ? 'Final' : prac ? 'Practice' : `Round ${M.round}`; prac ? Arena.screen(W, [cfg(0).name, String(M.stat.pts), cfg(0).bag], null, line) : Arena.screen(W, ...[0, 1].map(t => [M.fmt > 1 ? 'Team ' + captain(t).name : captain(t).name, String(M.pl[t].score), kit(t, 0).bag]), line);
 }
+const ROS = '<svg class="ros" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13l-2 10 7-3 7 3-2-10z" fill="#d9641a"/><circle cx="12" cy="8.500" r="7.500"/><path d="M12 4l1.400 2.900 3.200.4-2.300 2.200.6 3.200-2.900-1.600-2.900 1.600.6-3.200-2.300-2.200 3.200-.4z" fill="#fff3b8" stroke="none"/></svg>';
 const angTxt = () => S.ang ? Math.abs(S.ang) + '° ' + (S.ang < 0 ? 'left' : 'right') : 'Straight';
 const CUTD = d => d < 2 ? 'tiny cut' : d < 4 ? 'short cut' : d < 7 ? 'medium cut' : d < 9 ? 'wide cut' : 'max cut';
 const curveTxt = () => S.type === 'cut' ? `${S.cutA}° ${S.curve < 0 ? 'left' : 'right'}, ${CUTD(S.cutD)}` : S.curve ? (S.curve < 0 ? 'Hooks left ' : 'Hooks right ') + Math.abs(S.curve) : 'Straight';
@@ -722,6 +723,37 @@ function openTaunts() {
 
 /* ---------- computer player: tries real simulated throws and keeps the best ---------- */
 const w1 = () => S.world.bags.some(b => Phys.points(b) === 1 && b.owner === M.cur);   // it only drives when a bag of its own can ride in
+/* ---------- tactics: what a computer player sees on the board before it picks a shot ----------
+   The better its points per round, the more often it notices: it parks a blocker in front of the hole, and keeps its
+   Ultimate for a throw that takes your bags off. Every idea is tried as a real simulated throw first and dropped if it does not work. */
+const wise = ppr => clamp((ppr - 3) / 7, 0, 1), LVPPR = { easy: 3.5, pro: 6, legend: 9 };
+const inLane = ([x, s]) => Math.abs(x) < 0.11 && s > 0.6 && s < B.holeS - 0.06;
+const myWise = t => { const np = npcOf(t); return wise(np ? np.ppr : M.ppr && t === 1 ? M.ppr : LVPPR[M.lvl || save.level] || 5); };
+function tactic(t) {
+  const q = myWise(t), on = S.world.bags.filter(b => Phys.points(b) === 1).map(b => ({ b, p: Phys.toBoard(...b.c) })), foe = on.filter(o => o.b.owner !== t), near = foe.filter(o => Math.hypot(o.p[0], o.p[1] - B.holeS) < 0.42),
+    left = 4 - M.thrown[1 - t], last = M.thrown[t] >= 3, L = live(), sunk = S.world.bags.filter(b => b.owner !== t && Phys.points(b) === 3).length, P = { q, k: null, i: 0, best: null, L: [], wall: foe.some(o => inLane(o.p)), hold: false }, R = (a, b) => a + Math.random() * (b - a);
+  if (powered(t)) {
+    if (foe.length && (near.length > 1 || foe.length > 2 || last || near.length && q < 0.5) && Math.random() < 0.35 + 0.6 * q) {
+      P.k = 'bust'; const a = koAim(), ko = (x, s) => P.L.push({ type: 'slide', aim: [clamp(a[0] + x, -0.3, 0.3), clamp(a[1] + s, 0.05, 1.15)], loft: 34, curve: 0, stick: false, power: 'knockout' }); ko(0, 0); if (q > 0.3) { ko(R(-0.05, 0.05), R(-0.07, 0.07)); ko(R(-0.05, 0.05), R(-0.07, 0.07)); }
+      if (foe.some(o => o.p[1] > B.holeS)) P.L.push({ type: 'one', aim: [lineX(0.985), 0.985], loft: 50, curve: 0, stick: true, power: 'one' });
+      if (P.wall) for (let i = 0; i < 2; i++) P.L.push({ type: 'soap', aim: [lineX(TYPES.soap.at) + R(-0.02, 0.02), TYPES.soap.at], loft: TYPES.soap.loft, curve: 0, stick: false, power: 'soap', home: true });
+    } else P.hold = !last && Math.random() < 0.8 * q;        // nothing worth knocking off yet: save it
+  }
+  if (!P.k && left > 0 && !on.some(o => inLane(o.p)) && Math.random() < 0.04 + 0.26 * q + (sunk ? 0.12 * q : 0) + (L[t] > L[1 - t] ? 0.12 * q : 0)) {
+    P.k = 'block'; for (let i = 0; i < 8; i++) { const at = 0.7 + (i % 4) * 0.04; P.L.push({ type: 'slide', aim: [lineX(at) + R(-0.02, 0.02), at], loft: R(38, 44), curve: 0, stick: true, power: null }); }
+  }
+  P.net = L[t] - L[1 - t]; P.foe = foe.length; return P;
+}
+function tryPlan(P, t, ms) {                                 // true while it is still working the idea out
+  if (!P.k || P.done) return false; if (P.job) {
+    if (!runSim(P.job, ms)) return true; const { w, b, o } = P.job; P.job = null; let net = 0, foe = 0; w.bags.forEach(q => { const v = Phys.points(q); net += q.owner === t ? v : -v; if (q.owner !== t && v === 1) foe++; });
+    let sc; if (P.k === 'bust') { const off = P.foe - foe, gain = net - P.net; sc = off > 0 && gain > 0 ? gain + off * 0.9 : -1; }
+    else { const [x, s] = Phys.toBoard(...b.c); sc = Phys.points(b) === 1 && Math.abs(x) < 0.075 && s > 0.68 && s < B.holeS - 0.11 && net > P.net ? 2 - Math.abs(x) * 6 - Math.abs(s - 0.82) * 3 : -1; }
+    if (sc > 0 && (!P.best || sc > P.best.sc)) P.best = { sc, o }; if (P.k === 'block' && P.best && P.i >= 4) P.i = 99;
+  }
+  if (P.i < P.L.length) { P.job = startSim(P.L[P.i++]); return true; } P.done = true; return false;
+}
+const planCall = (P, t) => { if (P.k === 'block') call('Blocker', cfg(t).name + ' guards the hole', 1000); };
 /* In a stage the opponent is held to its PPR. For each bag it draws a result (in, on the board, or off) with odds that
    average out to the target, then tries real simulated throws until one ends that way, and throws exactly that. */
 function thinkStage() {
@@ -729,11 +761,12 @@ function thinkStage() {
   if (!S.ai) {
     S.world.bags.forEach(q => { q.hit = 0; q.tow = 0; q.roll = 0; q.slipped = q.under = q.brush = q.sat = q.soft = false; q.perch = null; q.keep = q.collect = q.air = q.plow = q.n = 0; q.shoved = false; q.ahead = null; });
     const base = goal * (M.press[t] ? 0.8 : 1) / 4, q = clamp(base + clamp((debt - live()[t]) * 0.14, -0.4, 0.4), 0.3, 2.85), a = clamp(0.12 + (q - 0.75) / 1.75 * 0.65, 0.04, 0.93), b = clamp(q - 3 * a, 0, 1 - a), r = Math.random(), want = r < a ? 3 : r < a + b ? 1 : 0;
-    S.ai = { n: 0, best: null, want, base, ult: want === 3 && powered(t) && Math.random() < 0.7, air: has(t, SKILL) && Math.random() < 0.4 };
+    S.ai = { n: 0, best: null, want, base, P: tactic(t), ult: want === 3 && powered(t) && Math.random() < 0.7, air: has(t, SKILL) && Math.random() < 0.4 };
+    const P = S.ai.P; if (P.hold) S.ai.ult = false; if (P.wall && has(t, SKILL) && Math.random() < 0.3 + 0.6 * P.q) S.ai.air = true;
   }
-  const A = S.ai; if (A.job && !runSim(A.job, 5)) return;
+  const A = S.ai; if (tryPlan(A.P, t, 5)) return; if (A.P.best) { A.done = true; A.best = A.P.best; } if (A.job && !runSim(A.job, 5)) return;
   if (A.job) {
-    const { w, b, o } = A.job, pt = Phys.points(b); A.job = null; A.n++; let net = 0; w.bags.forEach(q => net += Phys.points(q) * (q.owner === t ? 1 : -1)); const sc = (pt === A.want ? 100 : 0) - Math.abs(pt - A.want) * 5 + net + (o.power ? 2 : 0) + Math.random(); if (!A.best || sc > A.best.sc) A.best = { sc, o, pt }; A.done = A.best.sc > 50 && A.n >= (A.want === 3 ? 4 : 1) || A.n >= 26;
+    const { w, b, o } = A.job, pt = Phys.points(b); A.job = null; A.n++; let net = 0; w.bags.forEach(q => net += Phys.points(q) * (q.owner === t ? 1 : -1)); const sc = (pt === A.want ? 100 : 0) - Math.abs(pt - A.want) * 5 + net + (o.power ? 2 : 0) + Math.random(); if (!A.best || sc > A.best.sc) A.best = { sc, o, pt }; A.done = A.best.sc > 50 && A.n >= (A.want === 3 ? 4 : 1) + Math.round(4 * A.P.q) || A.n >= 26;
   }
   if (!A.done) {
     const R = (a, b) => a + Math.random() * (b - a), sg = () => Math.random() < 0.5 ? -1 : 1, late = A.n > 12; let k = 'slide', o;
@@ -744,13 +777,13 @@ function thinkStage() {
     else { const h = Math.random(), at = h < 0.35 ? R(-0.75, -0.4) : h < 0.55 ? R(1.3, 1.6) : R(0.1, 0.9); o = { type: 'slide', aim: [lineX(at) + (h < 0.55 ? R(-0.15, 0.15) : sg() * R(0.33, 0.5)), at], loft: R(28, 38), curve: 0, stick: false, power: null }; }
     A.job = startSim(o); return;
   }
-  if (S.pt < (canTaunt(1 - t) ? 2.6 : 1.3) || (!$('taunts').hidden && S.pt < 9)) return; if (np) np.owed += A.base; else M.owed += A.base; go(A.best.o, [0, 0], !!A.best.o.power);
+  if (S.pt < (canTaunt(1 - t) ? 2.6 : 1.3) || (!$('taunts').hidden && S.pt < 9)) return; if (np) np.owed += A.base; else M.owed += A.base; if (A.P.best) planCall(A.P, t); go(A.best.o, [0, 0], !!A.best.o.power);
 }
 function think() {
   if ((npcOf(M.cur) || M.ppr && M.cur === 1) && (M.mode !== 'net' || Net.hosting || M.solo)) return thinkStage(); const LVL = M.lvl || save.level;
   if (M.mode === 'net' && !M.solo && !(bot(M.cur) && Net.hosting)) { const m = M.inbox[0]; if (m && S.pt > 0.25) { M.inbox.shift(); if (m.n === M.tn + 1) { if (m.late) return expire(true); S.world.wind = m.wind; go(m.o, m.e, m.pure, true); } } return; }
-  if (!S.ai) { const ks = Object.keys(POW), k = powered(M.cur) && Math.random() < 0.85 ? ks[Math.random() * ks.length | 0] : null; S.ai = { n: 0, best: null, k, i: 0, skill: has(M.cur, SKILL) && Math.random() < [0, 0.55, 0.3, 0.1, 0.5][cur().charge / 25 | 0] }; }   // sometimes it saves up
-  const A = S.ai; if (A.job && !runSim(A.job, 4)) return; if (A.job || A.n < 12) {
+  if (!S.ai) { const ks = Object.keys(POW), k = powered(M.cur) && Math.random() < 0.85 ? ks[Math.random() * ks.length | 0] : null; S.ai = { n: 0, best: null, k, i: 0, skill: has(M.cur, SKILL) && Math.random() < [0, 0.55, 0.3, 0.1, 0.5][cur().charge / 25 | 0], P: tactic(M.cur) }; const P = S.ai.P; if (P.hold) S.ai.k = null; if (P.wall && has(M.cur, SKILL) && Math.random() < 0.3 + 0.6 * P.q) S.ai.skill = true; }   // sometimes it saves up
+  const A = S.ai; if (tryPlan(A.P, M.cur, 4)) return; if (A.P.best) { A.n = 99; A.best = A.P.best; } if (A.job && !runSim(A.job, 4)) return; if (A.job || A.n < 12) {
     if (!A.job) {
     let k = ['slide', 'slide', 'airmail', 'cut', 'block', 'slide', 'roll', 'airmail'][A.n % 8], blk = k === 'block' && !!(k = 'slide'), Y; Y = TYPES[k = A.k === 'soap' && A.n % 2 ? 'soap' : (q => q === 'soap' ? 'slide' : q)(A.n % 3 === 0 && [].concat(SPEC[cfg(M.cur).special || 0])[A.n % 2 ? 0 : [].concat(SPEC[cfg(M.cur).special || 0]).length - 1] || k)]; if (isSkill(k) && !A.skill) { k = 'slide'; Y = TYPES.slide; } const at = k === 'airmail' ? 0.985 : clamp(Y.at + (Math.random() - 0.5) * 0.24 + (blk && k === 'slide' ? 0.4 : 0), 0.08, 0.95), side = Y.side ? (Math.random() < 0.5 ? 1 : -1) : 0;
     const o = { type: k, aim: [lineX(at) + (Y.side || 0) * side + (Math.random() - 0.5) * 0.1, at], loft: Y.loft, curve: side ? side : Math.random() < 0.25 && k === 'slide' ? (Math.random() * 14 | 0) - 7 : 0, stick: blk && k === 'slide' ? true : Y.stick, power: k === 'soap' ? 'soap' : A.n % 2 && A.k !== 'one' && A.k !== 'soap' ? A.k : null, idx: A.i, home: k === 'soap' }; if (k === 'slide' && !o.stick && !o.power && w1() && Math.random() < 0.3) o.drive = 0.7; if (o.power === 'push') { o.type = 'slide'; o.stick = false; o.curve = 0; o.drive = 0; o.aim = [lineX(PUSH.at) + (Math.random() - 0.5) * 0.08, PUSH.at + (Math.random() - 0.5) * 0.12]; } if (o.power === 'knockout') { const q = koAim(); o.aim = [q[0] + (Math.random() - 0.5) * 0.04, q[1] + (Math.random() - 0.5) * 0.04]; o.curve = 0; }
@@ -759,7 +792,7 @@ function think() {
     const { w, b, o, k } = A.job; A.job = null; let sc = 0; w.bags.forEach(q => sc += Phys.points(q) * (q.owner === M.cur ? 1 : -1)); const [x, s] = Phys.toBoard(...b.c); if (!b.inHole && !b.gone) sc += 0.6 - Math.min(1.2, Math.hypot(x, s - B.holeS)); if (!o.power) sc += 0.15; if (k === 'airmail') sc -= { easy: 1.3, pro: 1, legend: 0.5 }[LVL]; sc += Math.random() * 0.7; if (isSpec(k)) sc += k === 'airmail' ? 1.2 : 0.7; if (!A.best || sc > A.best.sc) A.best = { sc, o }; A.n++; return;
   }
   if (S.pt < (M.mode === 'cpu' && canTaunt(0) ? 2.6 : 1.3) || (!$('taunts').hidden && S.pt < 9)) return; if (S.big3 !== undefined && M.pl[0].score - M.pl[1].score > 7 && oneOk() && Math.random() < 0.3) return go({ type: 'one', aim: [lineX(0.985), 0.985], loft: 46, curve: 0, stick: true, power: 'one' }, [0, 0], true);
-  if (A.best.o.power) return go(A.best.o, [0, 0], true);       // an Ultimate never misses
+  if (A.P.best) planCall(A.P, M.cur); if (A.best.o.power) return go(A.best.o, [0, 0], true);       // an Ultimate never misses
   const [, sp, sl] = LEVELS[LVL], g = () => Math.random() + Math.random() + Math.random() - 1.5, st = (A.best.o.power === 'steady' ? 0.5 : 1) * (M.press[M.cur] ? 1.3 : 1) * (isSpec(A.best.o.type) ? 0.55 : 1);
   const wd = S.world.wind[0], comp = { easy: 0, pro: 0.5, legend: 0.85 }[LVL]; if (TRICK.includes(A.best.o.type)) {                          // the computer has to hit its combos too
     const sd = () => Math.random() < 0.5 ? -1 : 1; if (Math.random() < { easy: 0.3, pro: 0.5, legend: 0.75 }[LVL] + (isSpec(A.best.o.type) ? 0.1 : A.best.o.type === 'roll' ? -0.2 : 0)) { call('Combo!', cfg(M.cur).name, 800); return go(A.best.o, [0, 0], true); }
