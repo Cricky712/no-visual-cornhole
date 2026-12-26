@@ -1,1 +1,9 @@
 Body, clothing, hair and skin assets: MakeHuman project (makehumancommunity.org), released under CC0 1.0. Meshes were re-posed, simplified and recolored for this game.
+
+Sounds in snd/ are new mixes made for this game from these recordings:
+Cheers and applause: freesound.org clips by AlaskaRobotics (221567, 221568), freesound (25292), snakebarney (138114), Clagnut (149465) and issalcake (115920), all CC0, as cut in the ESC-50 collection.
+Crowd reactions: "Small crowd reactions" by IENBA (freesound.org 488472) and "Crowd aah" (freesound.org 324896), CC0.
+Boo and surprise: Jitsi Meet reaction sounds, Apache License 2.0, (c) 8x8, Inc. Pitched, layered and remixed.
+Arena murmur: Gameplay Football by Bastiaan Konings Schuiling and contributors, public domain / Apache License 2.0. Filtered and looped.
+Bag, board and hole: Impact Sounds and RPG Audio by Kenney (kenney.nl), CC0, layered with modeled sounds.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
