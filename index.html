@@ -391,6 +391,12 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 #bestO{stroke:#04210f;stroke-width:31;display:none}#meter.combo #bestO{display:inline}#meter.combo #best{stroke:#52ff7a;stroke-width:25}#meter.combo .cc{stroke:#3a4468;opacity:.55}#meter.combo #aPast{stroke:#2b3352}#meter.combo #fill,#meter.combo #aGl{display:none}
 #meter.combo.hit #best{stroke:#fff04a}#meter.combo #mark .v{fill:#fff}#meter.combo #mark .twk{display:none}
 #meter.combo #aTicks :is(text,.tk,.tk0,.twk){display:none}:has(>#meter:not([hidden]))>#prc{visibility:hidden}
+.pfx .cmp{--w:120px;padding:32px 14px 14px;display:grid;gap:9px}.cmp .cws{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}.cmp .cws>em{font:900 24px/1 Barlow,sans-serif;font-style:italic;color:#ffd04a;text-shadow:0 2px 0 #5a340a}
+.cmp .cw{display:flex;align-items:center;gap:9px;min-width:0}.cmp .cw.b{flex-direction:row-reverse;text-align:right}.cmp .cw>div{min-width:0}.cmp .cw img{flex:none;width:54px;height:54px;border-radius:50%;background:#1d5fae;box-shadow:0 0 0 2.5px #6fb8ff}.cmp .cw.b img{background:#9a5a14;box-shadow:0 0 0 2.5px #ffb84a}.cmp .cw b{display:block;font:800 17px/1.1 Barlow,sans-serif;color:#fff;overflow-wrap:anywhere}.cmp .cw small{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:#cfe2ff}.cmp .cw .rkb{width:22px;height:auto}
+.pfx .cmp .ld{margin:0;padding:7px 10px;border-radius:8px;background:#0a2150;color:#ffe9b0;font:700 15px/1.25 Barlow,sans-serif;text-align:center}
+.cr1{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:baseline;gap:4px 8px}.cr1>b{display:flex;align-items:center;gap:5px;font:700 16px/1.1 Barlow,sans-serif;color:#b9cdea}.cr1>span{font:600 14px/1.1 Barlow,sans-serif;color:#fff;text-align:center}.cr1>span+b{flex-direction:row-reverse;justify-self:end}.cr1>b.up{color:#ffd76a;font-weight:800}.cr1 svg{width:10px;height:9px;fill:#ffd76a}
+.cr1>i{display:flex;height:8px;border-radius:4px;background:#081a40;overflow:hidden;grid-column:1/2}.cr1{grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:relative}.cr1>span{position:absolute;left:50%;top:1px;transform:translateX(-50%);white-space:nowrap}.cr1>i{justify-content:flex-end}.cr1>i u{display:block;background:#3f79c4;border-radius:4px}.cr1>i+i{grid-column:2/3;justify-content:flex-start}.cr1>i+i u{background:#a5713a}.cr1>i.up u{background:linear-gradient(90deg,#4aa8ff,#9ad8ff)}.cr1>i+i.up u{background:linear-gradient(90deg,#ffc44a,#ff9a2a)}
+@media(min-width:760px){.pfx .cmp{padding:36px 24px 20px;grid-template-columns:1fr 1fr;gap:12px 34px}.cmp .cws,.cmp .ld{grid-column:1/-1}.cmp .cw img{width:72px;height:72px}.cmp .cw b{font-size:22px}}
 </style>
 <div id="login"><div id="lgP"><img id="lgTop" src="people/login_top.webp" alt="No Visual Cornhole. Championship Arena. 27 feet, 4 bags, no excuses" width="1382" height="928" loading="lazy">
 <div id="lgBody"><img class="lgC" id="lgL" src="people/login_l.webp" alt="" loading="lazy"><img class="lgC" id="lgR" src="people/login_r.webp" alt="" loading="lazy"><h1><span id="lgT">Player login</span><small id="lgS">Sign in to play</small></h1>
@@ -414,7 +420,7 @@ ul.how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.how li{display:
 <script src="js/music.js?v=6e9e6af5"></script>
 <script src="js/online.js?v=9985c632"></script>
 <script src="js/lobby.js?v=13eac248"></script>
-<script src="js/game.js?v=19c0e146"></script>
+<script src="js/game.js?v=9f428a52"></script>
 <script src="lib/cloud.js?v=1250e425" defer></script>
 </body>
 </html>
