@@ -736,7 +736,10 @@ function startBump(far) {
     const u = a.userData, home = [a.position.x, a.position.z, a.rotation.y], f = i ? Math.PI / 2 : -Math.PI / 2, keep = JSON.stringify(u.R), t = u.t; u.right.visible = false; u.stack.forEach(m => m.visible = false);
     a.rotation.y = f; a.position.set(0, 0, 0); Character.pose(a, 'bump', 10, 1); a.updateMatrixWorld(true); const h = u.J.f2R.getWorldPosition(new T.Vector3()); const R0 = JSON.parse(keep); for (const j in R0) Object.assign(u.R[j], R0[j]); u.t = t;
     a.position.set(home[0], 0, home[1]); a.rotation.y = home[2]; return { a, home, f, y: h.y, to: [meet[0] + (i ? 0.028 : -0.028) - h.x, meet[1] - h.z] };
-  }) }; S.phase = 'bump'; hud(); guide();
+  }) };
+  /* The players are drawn, so the meeting point is worked out from the drawings: both fists end up on the same spot as the camera sees it. */
+  { const q = S.bump.pair, A = q.map((z, i) => Art.bumpArt(z.a, i ? 1 : -1)); if (A[0] && A[1]) { const ys = A.map((r, i) => r.y * q[i].a.scale.y), Y = (ys[0] + ys[1]) / 2; q.forEach((z, i) => { const L = A[i].x * z.a.scale.x; let x = meet[0], y = meet[1]; for (let n = 0; n < 8; n++) { const th = Math.atan2(0.45 - x, -2.9 - y); x = meet[0] - Math.cos(th) * L; y = meet[1] + Math.sin(th) * L; } z.to = [x, y]; z.y = Y; z.a.userData.art.stretch = clamp(Y / ys[i], 0.88, 1.12); }); } }
+  $('call').classList.add('low'); S.phase = 'bump'; hud(); guide();
 }
 function stepBump(dt) {
   const b = S.bump, W1 = 0.95, HIT = 1.4, OUT = 2.15, END = 3.0; const was = b.t; b.t += dt; const t = b.t;
@@ -746,7 +749,7 @@ function stepBump(dt) {
     if (t < W1 || t > OUT) Character.pose(a, 'walk', dt); else Character.pose(a, 'bump', dt, t < HIT ? Math.max(0, (t - W1 - 0.12) / (HIT - W1 - 0.12)) : Math.max(0.25, 1 - (t - HIT - 0.18) * 2.4));
   });
   if (was < HIT + 0.04 && t >= HIT + 0.04) { SND.fist(); buzz([25, 30, 25]); S.cheer = Math.max(S.cheer, 1.8); Arena.burst(W, [-0.02, b.pair[0].y, -0.95], 26, ['#ffffff', kit(0, 0).bag, kit(1, 0).bag], 0.9); const pay = M.bumped < M.round && b.back !== 'over'; if (pay) { M.bumped = M.round; } call('Respect', '', 1100); }
-  if (t >= END) { S.phase = b.back; S.wait = Math.max(0.6, b.wait || 0); S.bump = null; place(); if (S.phase === 'over') { actors.forEach(a => { if (a.userData.near) a.userData.face = Math.PI; }); $('sheet').hidden = false; } hud(); guide(); }
+  if (t >= END) { $('call').classList.remove('low', 'on'); b.pair.forEach(z => Art.bumpOff(z.a)); S.phase = b.back; S.wait = Math.max(0.6, b.wait || 0); S.bump = null; place(); if (S.phase === 'over') { actors.forEach(a => { if (a.userData.near) a.userData.face = Math.PI; }); $('sheet').hidden = false; } hud(); guide(); }
 }
 
 /* ---------- taunts: turn on your opponent, say your piece, get an answer ---------- */
@@ -1007,7 +1010,7 @@ function camera(dt, wpx, hpx) {
   const shot = meterOn() || watching() || S.phase === 'swing' || S.phase === 'fly' ? charging() ? 'chg' : 'throw' : S.phase; if (shot !== S.camShot) { if (shot === 'chg' || shot === 'throw' || (shot === 'aim' && S.camShot === 'throw')) camInit = false; S.camShot = shot; }   /* a clean cut, like TV, instead of flying the camera through the players */
   if (S.phase === 'spin' && S.spn) { const q = S.spn, z = SPIN.s * B.cos; return q.t < SPIN.go || q.t > SPIN.stop + 0.25 ? ease(V3(0, 1.7, z - 2 * Math.max(1, wide * 0.92)), V3(0, 0.5, z), 46, dt, 4) : ease(V3(0, 1.0, z - 0.62), V3(0, 0.17, z - 0.09), 44, dt, 4); }
   if (charging()) { const t = CHG - S.shot.chg, k = Math.min(1, t / CHB), z = t < CHB ? 2.5 - 0.45 * k * k : 2.75; return ease(V3(a - sd * 0.35, 0.72, PZ - z), V3(a, 0.78, PZ), 46 * Math.max(1, wide * 0.95), dt, t < CHB ? 7 : 16); }
-  if (S.phase === 'bump') { const t = S.bump.t; return t < 0.9 || t > 2.2 ? ease(V3(1.1, 1.5, -3.5), V3(0, 1.0, -0.6), 44, dt, 5) : ease(V3(0.45, 1.2, -2.9), V3(0, 0.88, -0.9), 42, dt, 4); }
+  if (S.phase === 'bump') { const t = S.bump.t; return t < 0.9 || t > 2.2 ? ease(V3(1.1, 1.5, -3.5), V3(0, 1.0, -0.6), 44, dt, 5) : ease(V3(0.45, 1.2, -2.9), V3(-0.05, 0.86, -0.9), 47 * Math.max(1, wide * 0.93), dt, 4); }
   if (S.phase === 'react') { const x = S.sad.a.position.x; return ease(V3(x * 0.6, 1.5, PZ - 2.5), V3(x, 0.84, PZ), 42, dt, 7); }
   if (S.phase === 'taunt') return ease(V3(S.tnt.team ? -0.35 : 0.35, 1.5, PZ - 3), V3(0, 0.98, PZ), 46, dt, 5);
   if (S.phase === 'over') return ease(V3(M.cur ? -0.5 : 0.5, 1.5, PZ - 3.2), V3(a, 0.62, PZ), 48, dt);
@@ -1164,7 +1167,7 @@ function openHow() {
 }
 
 /* ---------- ranks: eight tiers from Wood to Master, four divisions in each, won and lost in ranked rooms ---------- */
-const TIERS = ['Wood', 'Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master'], DIV = ['IV', 'III', 'II', 'I'], LOSS = [6, 10, 14, 17, 19, 21, 23, 25], whole = (v, a, b) => { v = Math.round(+v); return Number.isFinite(v) ? clamp(v, a, b) : a; };
+const TIERS = ['Wood', 'Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master'], DIV = ['IV', 'III', 'II', 'I'], whole = (v, a, b) => { v = Math.round(+v); return Number.isFinite(v) ? clamp(v, a, b) : a; };
 const cleanRank = r => { r = r && typeof r === 'object' ? r : {}; const t = whole(r.t, 0, 7), s = Array.isArray(r.s) && t < 7 ? r.s.slice(0, 2).map(v => v ? 1 : 0) : null; return { t, d: t > 6 ? 0 : whole(r.d, 0, 3), lp: whole(r.lp, 0, t > 6 ? 9999 : 100), s, pk: Math.max(t, whole(r.pk, 0, 7)) }; };
 const rankName = r => r.t > 6 ? 'Master' : TIERS[r.t] + ' ' + DIV[r.d], rankScore = r => r.t * 4 + r.d + Math.min(100, r.lp) / 100;
 const badge = (t, c = '') => `<i class="rkb ${c}" style="background-position:${t % 4 * 100 / 3}% ${t > 3 ? 100 : 0}%" role="img" aria-label="${TIERS[t]}"></i>`;
@@ -1173,7 +1176,7 @@ const badge = (t, c = '') => `<i class="rkb ${c}" style="background-position:${t
 const AIPAY = 0.8;                                            // a win against an AI player is worth this much of a win against a person
 function rankStep(was, won, opp, pay = 1) {
   const r = cleanRank(was); if (r.s) { r.s.push(won ? 1 : 0); const up = r.s.filter(Boolean).length, dn = r.s.length - up; if (up > 1) { r.t++; r.d = r.lp = 0; r.s = null; r.pk = Math.max(r.pk, r.t); return { r, n: 0, up: 2, note: `Promoted to ${rankName(r)}!` }; } if (dn > 1) { r.s = null; r.lp = 60; return { r, n: -40, up: 0, note: 'Promotion series lost. Back to 60 LP.' }; } return { r, n: 0, up: 0, note: `Promotion series: ${up} won, ${dn} lost.` }; }
-  const edge = clamp((opp - rankScore(r)) * 1.5, -7, 7), n = won ? Math.round((24 + edge) * pay) : -Math.round(clamp(LOSS[r.t] - edge, 3, 30)), lp0 = r.lp; r.lp += n;
+  const edge = clamp((opp - rankScore(r)) * 1.5, -7, 7), gain = Math.round((24 + edge) * pay), n = won ? gain : -Math.round(gain * 0.4), lp0 = r.lp; r.lp += n;
   if (r.t > 6) { r.lp = Math.max(0, r.lp); return { r, n: r.lp - lp0, up: 0, note: '' }; }
   if (r.lp >= 100) { if (r.d < 3) { r.d++; r.lp -= 100; return { r, n, up: 1, note: `Up to ${rankName(r)}!` }; } r.lp = 100; r.s = []; return { r, n, up: 1, note: `Promotion series next. Win 2 of 3 to reach ${TIERS[r.t + 1]}.` }; }
   if (r.lp < 0) { if (r.d && !lp0) { r.d--; r.lp = 75; return { r, n, up: 0, note: `Down to ${rankName(r)}.` }; } r.lp = 0; return { r, n: -lp0, up: 0, note: r.d ? 'At 0 LP. One more loss drops a division.' : '' }; }
@@ -1755,7 +1758,7 @@ function lgRooms() {                                         // sixteen rooms, n
   const s0 = at > byR.length / 2 ? at - 7 : at; for (let i = 0; i < 4; i++) pair(s0 + i * 2 + (R() * 2 | 0)); for (let t = 0; t < 8; t++) { const f = byR.findIndex(q => q.rk.t === t); if (f >= 0) pair(f + (R() * 4 | 0)); }
   lgRooms.key = key + ':' + mine; return lgRooms.list = [...duo, ...out.filter(r => r.foe[0]).slice(0, 16)].sort((a, b) => Math.abs(a.opp - mine) - Math.abs(b.opp - mine));
 }
-const winLP = r => { const w = rankOf(save.team[0][0]); return w.s ? null : [rankStep(w, true, r.opp, AIPAY).n || 19, Math.abs(rankStep(w, false, r.opp).n)]; };
+const winLP = r => { const w = rankOf(save.team[0][0]); return w.s ? null : [rankStep(w, true, r.opp, AIPAY).n || 19, Math.abs(rankStep(w, false, r.opp, AIPAY).n)]; };
 function openLg(r) {
   if (r.duo) return openDuo(r);                                         // the room of an AI ranked player
   const id = save.team[0][0], rk = rankOf(id), lp = winLP(r), card = (c, rank, t, tag, ppr) => framed(`<div class="sl2${tag === 'You' ? ' me' : ''}"><i class="ab ${t}">${t}</i><div class="slb">${body(c, t === 'A' ? 'blue' : 'gold')}${MSP('l')}${MSP('r')}</div><span class="rd y">${tag}</span><b class="nm">${esc(c.name)}</b><small class="rl">${badge(rank.t)}${rankName(rank)}<br>${rank.lp} LP${ppr ? `, ${ppr.toFixed(1)} per round` : ''}</small></div>`, rank, true, tag === 'You' ? 'you' : '');

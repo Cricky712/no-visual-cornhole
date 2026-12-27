@@ -205,11 +205,36 @@ const Art = (() => {
     else if (name === 'clap') { p = 'clap'; hop = Math.abs(Math.sin(t * 9)) * 0.012; }
     else if (name === 'laugh') hop = Math.abs(Math.sin(t * 10)) * 0.018;
     let lean = 0; if (p === 'sad') { lean = Math.sin(t * 5) * 0.045 * Math.max(0.35, 1 - t * 0.35); sq = t < 0.25 ? 1 - 0.09 * Math.sin(t / 0.25 * Math.PI) : 1 + Math.sin(t * 5) * 0.012; } if (name === 'party:0' || p === 'cheer') lean = Math.sin(t * 9) * 0.035;
-    a.want = p; express(root, a, name, dt, k || 0); a.m.position.y = hop; a.m.position.x = root.userData.nerv ? Math.sin(a.clock * 46) * 0.0045 : name === 'charge' ? Math.sin(t * 71) * (t < 0.7 ? 0.004 + t * 0.012 : 0.006) : 0; a.glow.value = root.userData.aura || 0; a.sq = sq; a.m.rotation.z = lean;
+    a.want = p; express(root, a, name, dt, k || 0); a.m.position.y = hop; a.m.position.x = root.userData.nerv ? Math.sin(a.clock * 46) * 0.0045 : name === 'charge' ? Math.sin(t * 71) * (t < 0.7 ? 0.004 + t * 0.012 : 0.006) : name === 'bump' && a.fb ? -a.fb.dir * (1 - (k || 0)) * 0.17 : 0; a.glow.value = root.userData.aura || 0; a.sq = sq; a.m.rotation.z = lean;
   }
+  /* ---------- the fist bump ----------
+     Each side uses the pose that already reaches the right way, so nobody's shirt is mirrored: 'swing' reaches right, 'wind' reaches left.
+     The open hand (or the bag) is cut off at the wrist and a fist in the player's own skin color goes on. dir: 1 reaches right, -1 left. */
+  function fist(g, x, y, d, col) {
+    const L = '#1c1413', dk = `rgb(${col.map(v => v * 0.8 | 0)})`, li = `rgb(${col.map(v => Math.min(255, v * 1.09) | 0)})`; g.save(); g.translate(x, y); g.scale(d, 1); g.lineJoin = g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-9, -23); g.quadraticCurveTo(6, -33, 24, -30); g.quadraticCurveTo(44, -28, 45, -14); g.quadraticCurveTo(49, 0, 45, 14); g.quadraticCurveTo(42, 27, 24, 28); g.quadraticCurveTo(4, 30, -9, 21); g.closePath(); g.lineWidth = 11; g.strokeStyle = L; g.stroke(); g.fillStyle = `rgb(${col.map(Math.round)})`; g.fill();
+    g.save(); g.clip(); g.fillStyle = dk; g.beginPath(); g.ellipse(18, 34, 46, 17, 0, 0, 7); g.fill(); g.fillStyle = li; g.beginPath(); g.ellipse(24, -23, 22, 7, 0, 0, 7); g.fill(); g.restore();
+    g.strokeStyle = L; g.lineWidth = 3.6; for (const q of [-13, 0, 13]) { g.beginPath(); g.moveTo(45, q); g.quadraticCurveTo(35, q + 1, 27, q - 1); g.stroke(); }      // the fingers, folded
+    g.beginPath(); g.moveTo(2, 8); g.quadraticCurveTo(14, -4, 27, 3); g.quadraticCurveTo(35, 10, 25, 16); g.quadraticCurveTo(14, 20, 4, 18); g.fillStyle = `rgb(${col.map(Math.round)})`; g.fill(); g.lineWidth = 4; g.stroke(); g.restore();      // the thumb
+  }
+  function cutCell(a, pn) { const im = a.m.material.map && a.m.material.map.image; if (!im || !(im instanceof HTMLImageElement || im instanceof HTMLCanvasElement) || im.width < 100) return null; const s = a.s, q = im.width / (s.w * s.cols), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const g = c.getContext('2d', { willReadFrequently: true }), [x, y] = s.poses[pn]; g.drawImage(im, x * s.w * q, y * s.h * q, s.w * q, s.h * q, 0, 0, s.w, s.h); return { c, g, d: g.getImageData(0, 0, s.w, s.h).data }; }
+  function reach(s, d, dir) {                                // where the arm ends and where the wrist is
+    const w = s.w, on = (x, y) => d[(y * w + x) * 4 + 3] > 120, Y0 = 250, Y1 = 540; let x = dir > 0 ? w - 1 : 0, top = -1, bot = -1; for (; x >= 0 && x < w; x -= dir) { top = bot = -1; for (let y = Y0; y < Y1; y++) if (on(x, y)) { if (top < 0) top = y; bot = y; } if (bot - top > 6) break; }
+    const tip = x; let my = (top + bot) / 2, best = null; for (let i = 1; i < (dir > 0 ? 84 : 150); i++) { const q = tip - dir * i; if (q < 0 || q >= w) break; let a = Math.round(my), n = 0; if (!on(q, a)) { let f = 0; for (let j = 1; j < 40 && !f; j++) f = on(q, a - j) ? -j : on(q, a + j) ? j : 0; if (!f) continue; a += f; } let t = a, b = a; while (t > Y0 && on(q, t - 1)) t--; while (b < Y1 && on(q, b + 1)) b++; n = b - t; my = (t + b) / 2; if (i >= (dir > 0 ? 40 : 62) && (!best || n < best.n - 1)) best = { x: q, y: my, n }; }
+    return { tip, my: (top + bot) / 2, wrist: best || { x: tip - dir * 50, y: (top + bot) / 2, n: 40 } };
+  }
+  function bumpArt(root, dir) {                              // returns where the front of the fist is, from the player's feet
+    const a = root.userData.art; if (!a) return null; const s = a.s, pn = dir > 0 ? 'swing' : 'wind', H = cutCell(a, 'swing'), C = dir > 0 ? H : cutCell(a, 'wind'); if (!H || !C) return null; bumpOff(root);
+    const h = reach(s, H.d, 1), px = []; for (let x = h.tip - 42; x < h.tip - 6; x++) for (let y = h.my - 24 | 0; y < h.my + 24; y++) { const i = (y * s.w + x) * 4, r = H.d[i], g = H.d[i + 1], b = H.d[i + 2]; if (H.d[i + 3] > 240 && r > 95 && r > g && g > b - 8) px.push([r, g, b]); }
+    px.sort((p, q) => p[0] + p[1] - q[0] - q[1]); const col = px.length > 20 ? px[px.length * 0.6 | 0] : [226, 165, 126], r = dir > 0 ? h : reach(s, C.d, -1), wx = r.wrist.x, wy = r.wrist.y;
+    C.g.clearRect(dir > 0 ? wx : 0, wy - 105, dir > 0 ? s.w - wx : wx, 210); fist(C.g, wx, wy, dir, col); const t = new T.CanvasTexture(C.c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; a.fb = { t, dir, pn, map: a.m.material.map, on: false }; const fx = wx + dir * 50;
+    return { x: (fx - s.w / 2) * a.k, y: (s.h - wy - s.foot) * a.k };
+  }
+  function bumpShow(a, on) { const q = a.fb; if (!q) return; if (!on) { if (q.on) { q.on = false; a.m.material.map = q.map; a.at = ''; } return; } if (!q.on) { q.on = true; q.map = a.m.material.map; a.m.material.map = q.t; } const uv = a.m.geometry.attributes.uv, B = a.m.geometry.userData.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, B[i * 2], B[i * 2 + 1]); uv.needsUpdate = true; }
+  function bumpOff(root) { const a = root.userData.art; if (!a || !a.fb) return; bumpShow(a, false); a.fb.t.dispose(); a.fb = null; a.stretch = 1; }
   function face(root, cam) {                                 // turn the drawing to this camera and pick its front or back
     const a = root.userData.art; if (!a) return; const dx = cam.position.x - root.position.x, dz = cam.position.z - root.position.z, l = Math.hypot(dx, dz) || 1, r = root.rotation.y, front = (-Math.sin(r) * dx - Math.cos(r) * dz) / l, side = (-Math.sin(r) * dz + Math.cos(r) * dx) / l, P = a.s.poses, w = a.want || 'idle';
-    a.h.visible = true; a.body.visible = false; a.h.rotation.y = Math.atan2(dx, dz) - r; const flip = (a.name === 'bump' || a.name === 'walk') && side < -0.5 ? -1 : 1; a.m.scale.set(flip * (2 - (a.sq || 1)), a.sq || 1, 1);
+    a.h.visible = true; a.body.visible = false; a.h.rotation.y = Math.atan2(dx, dz) - r; if (a.name === 'bump' && a.fb) { a.m.scale.set(2 - (a.sq || 1), (a.sq || 1) * (a.stretch || 1), 1); if (!a.fb.on) { show(a, a.fb.pn); patch(a); } return bumpShow(a, true); } bumpShow(a, false); const flip = a.name === 'bump' && side < -0.5 ? -1 : 1; a.m.scale.set(flip * (2 - (a.sq || 1)), a.sq || 1, 1);
     const f = P[w] ? w : { follow: 'swing' }[w] || 'cheer', b = BACK[w] || 'b_' + w; show(a, front > -0.1 ? f : P[b] ? b : 'b_idle'); patch(a);
   }
   const trim = used => {
@@ -223,5 +248,5 @@ const Art = (() => {
   for (const n of OWN) { const o = n.slice(3); TONE[n] = TONE[o].slice(0, 3); FACE[n] = FACE[o]; SADE[n] = SADE[o]; if (OWNH.has(o)) OWNH.add(n); if (OWNE.has(o)) OWNE.add(n); if (OWNP[o]) OWNP[n] = OWNP[o]; if (CAPPED.has(o)) CAPPED.add(n); }
   const FULL = { 41: [20, 6, 1, 0], 42: [21, 9, 1, 0], 46: [25, 8, 2, 0], 47: [26, 3, 4, 0], 53: [35, 9, 7, 0], 54: [36, 4, 1, 0], 55: [37, 14, 0, 0], 56: [38, 3, 2, 22] };
   const full = c => { const f = c && !c.face && c.gh && FULL[c.art]; return f && (c.art === 47 || !CUTS.has(c.gh)) ? Object.assign({}, c, { art: f[0], hr: f[1], hcol: c.hcol || f[2], ge: c.ge || f[3] }) : c; };
-  return { NEW, LOCKS, EYES, headKey: c => headKey(full(c)), tpl: a => SETS[a] && SETS[a].tpl || '', own: a => SETS[a] && SETS[a].own || '', look: (c, p) => look(full(c), p), jerseySwatch, HAIR, SKIN, canTint, lookKey: c => lookKey(full(c)), portrait: c => portrait(full(c)), faceIcon: a => DIR + 'art_' + SETS[a].name + '_icon.webp', FITS, loadFits, swatch, trim, SETS, load, has, icon, add: (r, b, c, t) => add(r, b, full(c), t), pose, face };
+  return { NEW, LOCKS, EYES, headKey: c => headKey(full(c)), tpl: a => SETS[a] && SETS[a].tpl || '', own: a => SETS[a] && SETS[a].own || '', look: (c, p) => look(full(c), p), jerseySwatch, HAIR, SKIN, canTint, lookKey: c => lookKey(full(c)), portrait: c => portrait(full(c)), bumpArt, bumpOff, faceIcon: a => DIR + 'art_' + SETS[a].name + '_icon.webp', FITS, loadFits, swatch, trim, SETS, load, has, icon, add: (r, b, c, t) => add(r, b, full(c), t), pose, face };
 })();
