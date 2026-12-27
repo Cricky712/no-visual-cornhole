@@ -1,0 +1,2 @@
+exec(open('bake.py').read().split("# floorboards, 2 m")[0]);rng=np.random.default_rng(31);n=512
+y,x=np.mgrid[0:n,0:n];T=n//8;ed=np.minimum(np.minimum(x%T,T-1-x%T),np.minimum(y%T,T-1-y%T)).astype(np.float32);t=rng.random((8,8))[(y//T)%8,(x//T)%8][...,None].astype(np.float32);a=flat(n,'#b9bcb4')*(.92+.10*t)*(1-.18*u(sn(n,1.8),.5,1.1))[...,None];g=np.clip((ed-1.2)/1.6,0,1);a=mix(flat(n,'#6d6a60'),a,g);save('btile',a);nrm('btile',np.clip(ed/6,0,1)**.5*3,.8)
