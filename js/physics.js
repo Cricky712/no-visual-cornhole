@@ -345,6 +345,7 @@ const Phys = (() => {
       if (b.hop) { for (let i = 1; i < NP * 3; i += 3) v[i] += b.hop; b.hop = 0; }
       if (b.clear && b.inHole) { b.clear = false; const L = w.bags.filter(o => o !== b && behind(o)); fling(w, b, L); if (L.length) w.events.push({ type: 'clear', bag: b, others: L, v: 9 }); }      // And 1: in it goes, and everything behind the hole is knocked off
       if (b.power === 'knockout' && !b.spent && b.landT) blast(w, b);
+      if (b.fire && !b.burnt && b.landT) ember(w, b);
       if (b.power === 'boom' && !b.boomed && b.landT && w.t - b.landT > 0.15) { b.boomed = true; boom(w, b); w.events.push({ type: 'boom', bag: b, v: 6 }); }
       if (!b.inHole) {
         const [x, s, h] = toBoard(...b.c);
@@ -399,6 +400,14 @@ const Phys = (() => {
   const behind = o => o.landed && !o.inHole && !o.ground && !o.gone && toBoard(...o.c)[1] > B.holeS;
   function fling(w, m, hit) {
     hit.forEach((o, i) => { const dx = o.c[0] - m.c[0], sd = Math.abs(dx) > 0.02 ? Math.sign(dx) : o.c[0] < 0 ? -1 : 1; o.collect = null; o.shoved = false; o.plow = 0; o.ahead = null; o.imp = [sd * (2.3 + i * 0.15) + dx * 6, 3 + i * 0.2, -4.4 - i * 0.25]; o.ghost = w.t + 0.35 + i * 0.03; o.asleep = false; o.still = 0; });
+  }
+  /* A burning bag: the first time it is close to one of the other side's bags, or as it drops in, it blasts those bags away. They are thrown away from the hole, never into it. */
+  function ember(w, m) {
+    const L = w.bags.filter(o => o !== m && o.owner !== m.owner && o.landed && !o.inHole && !o.ground && !o.gone).map(o => [o, Math.hypot(o.c[0] - m.c[0], o.c[2] - m.c[2])]); if (!L.some(q => q[1] < (m.inHole ? 0.3 : 0.23))) { if (m.inHole) m.burnt = true; return; }
+    m.burnt = true; const [hx, , hz] = toWorld(0, B.holeS, 0), hit = L.filter(q => q[1] < 0.33); hit.forEach(([o, l]) => {
+      const u = (x, z) => { const d = Math.hypot(x, z) || 0.01; return [x / d, z / d]; }, a = u(o.c[0] - m.c[0], o.c[2] - m.c[2]), h = u(o.c[0] - hx, o.c[2] - hz), d = u(a[0] * 0.5 + h[0] + (Math.abs(h[0]) < 0.15 ? (o.c[0] < m.c[0] ? -0.5 : 0.5) : 0), a[1] * 0.5 + h[1]), f = 1.9 - 2.2 * l;
+      o.collect = null; o.shoved = false; o.plow = 0; o.ahead = null; o.imp = [d[0] * f, 1.3 - l, d[1] * f]; o.ghost = w.t + 0.3; o.asleep = false; o.still = 0; });
+    w.events.push({ type: 'ember', bag: m, others: hit.map(q => q[0]), v: 8 });
   }
   function boom(w, src) {
     for (const b of w.bags) if (b !== src && !b.inHole && !b.gone) {
