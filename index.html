@@ -6,7 +6,7 @@
 <meta name="description" content="A 3D cornhole game for your phone. Play the computer, a friend on the same phone, or people online.">
 <meta property="og:title" content="Cornhole Legends"><meta property="og:description" content="Join my cornhole match."><meta name="theme-color" content="#0f3aa6">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: data: blob:; frame-src https://no-visual-cornhole.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: wss: data: blob:; frame-src https://no-visual-cornhole.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>@font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:900;font-display:swap;src:url(lib/bc900i.woff2) format('woff2')}@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(lib/b500.woff2) format('woff2')}@font-face{font-family:Barlow;font-style:normal;font-weight:700;font-display:swap;src:url(lib/b700.woff2) format('woff2')}@font-face{font-family:Barlow;font-style:normal;font-weight:800;font-display:swap;src:url(lib/b800.woff2) format('woff2')}</style>
 <style>
@@ -616,6 +616,7 @@ html{height:100%;overflow:hidden}body{height:var(--vh,100dvh)!important;overflow
 @media(min-width:700px) and (max-height:520px){#bar:has(#score:not([hidden])){--rh:25px!important;--hh:23px!important;padding:4px 10px 5px 10px!important}#score .rt7 b{font-size:19px}#score .rt7{padding:0 24px 0 18px}#score .rt7 svg{width:13px;height:13px}#score .pn b{font-size:clamp(11px,calc((100cqw - 60px)/var(--n)/.64),17px)}#score p span{font-size:12px}#score p span:first-child{visibility:visible}#score .bg4 small{display:none}#score .bg4 svg{width:14px;height:14px}#score .pc{font-size:14px}#score .sr strong{font-size:19px}#score .ck7{width:58px;gap:2px;border-width:3px}#clk,#clk.low,#clk svg{width:42px}#score .ck7 .sw{width:14px;height:14px}#score .ck7 small{font-size:9px}#bar:has(#score:not([hidden]))>button{width:52px;height:48px}#bar:has(#score:not([hidden]))>button svg{width:29px;height:29px}#panel:not(.ed){align-content:start!important;overflow-y:auto;gap:4px!important;padding-block:6px 6px!important}#panel:not(.ed) #hint{display:none!important}#panel #types button{min-height:36px!important;padding-block:3px!important}#panel .pow{height:36px!important}#panel #bThrow{min-height:46px!important;font-size:25px!important}#panel #play>.row>button:not(#bThrow):not(#bShape){width:46px!important;height:46px!important}}
 /* On a short screen the controls scroll and the Throw row stays put at the bottom. */
 @media(max-height:599px){#panel:not(.ed){overflow-y:auto;max-height:calc(var(--vh,100dvh) - 60px)}#panel:not(.ed) .row:has(>#bThrow){position:sticky;bottom:-3px;z-index:4;padding:3px 0;margin-block:-3px;background:#0b2860;border-radius:12px}}@media(max-width:699px) and (max-height:599px){#panel:not(.ed){max-height:calc(var(--vh,100dvh) - 235px)}}
+.myS{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px}.myS button:first-child{overflow-wrap:anywhere}.songs .sx{min-width:44px;padding:0 8px;text-align:center;font-size:14px;background:#7a1a26}.addS{display:grid;align-content:center;min-height:48px;padding:7px 10px;border:2px dashed #ffd23c;border-radius:10px;color:#ffe9a0;font-weight:800;font-size:15px;cursor:pointer}#sgM{margin:6px 0 2px;color:#8dffb4;min-height:1.2em}
 </style>
 <div id="login"><div id="lgP"><img id="lgTop" src="people/login_top.webp" alt="Cornhole Legends. Championship Arena. 27 feet, 4 bags, no excuses" width="1382" height="928" loading="lazy">
 <div id="lgBody"><img class="lgC" id="lgL" src="people/login_l.webp" alt="" loading="lazy"><img class="lgC" id="lgR" src="people/login_r.webp" alt="" loading="lazy"><h1><span id="lgT">Player login</span><small id="lgS">Sign in to play</small></h1>
@@ -636,10 +637,10 @@ html{height:100%;overflow:hidden}body{height:var(--vh,100dvh)!important;overflow
 <script src="js/character.js?v=76f9883b"></script>
 <script src="js/scene.js?v=ccacb007"></script>
 <script src="js/sound.js?v=eb20455e"></script>
-<script src="js/music.js?v=b526d9a1"></script>
+<script src="js/music.js?v=0a7ad6ea"></script>
 <script src="js/online.js?v=f8ddfb1d"></script>
 <script src="js/lobby.js?v=2917d8fb"></script>
-<script src="js/game.js?v=91b79916"></script>
+<script src="js/game.js?v=6e4c1b34"></script>
 <script src="lib/cloud.js?v=1250e425" defer></script>
 </body>
 </html>

@@ -29,29 +29,31 @@ const Music = (() => {
   }
   const SONGS = [['festival', 'Festival Lights', 'Progressive house'], ['neon', 'Neon Boards', 'Future bass'], ['airmail', 'Airmail Special', 'Trance'], ['tropic', 'Sunset Slide', 'Tropical house'], ['bagger', 'Four Bagger', 'Drum and bass'], ['funk', 'Backyard Funk', 'Funk']];
   const LOUD = 0.6, MENU = 'neon', bad = new Set(); let atMenu = true, AC, gain, el, loop, loopBuf, want = 0, pick = 'mix', cur = '', queue = [], turn = 0, tm = 0, ready = '', wired = false, tell = () => {};
-  const title = id => (SONGS.find(q => q[0] === id) || ['', ''])[1];
+  let mine = [];                                             // songs a player added from their own device: [id, name, local address]. They never leave it.
+  const all = () => SONGS.concat(mine), srcOf = id => (mine.find(q => q[0] === id) || [])[2] || 'music/' + id + '.mp3', title = id => (all().find(q => q[0] === id) || ['', ''])[1];
   const upNext = () => atMenu ? bad.has(MENU) ? 'funk' : MENU : pick !== 'mix' && !bad.has(pick) ? pick : deal();      // the menu has its own song
   function deal() {                                           // shuffle: every song once before any comes round again; the menu song stays on the menu
-    queue = queue.filter(q => !bad.has(q)); if (!queue.length) { queue = SONGS.map(q => q[0]).filter(q => !bad.has(q) && q !== cur && q !== MENU); for (let i = queue.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; } } return queue.shift() || 'funk';
+    queue = queue.filter(q => !bad.has(q)); if (!queue.length) { queue = all().map(q => q[0]).filter(q => !bad.has(q) && q !== cur && q !== MENU); for (let i = queue.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; } } return queue.shift() || 'funk';
   }
   function halt() { clearTimeout(tm); if (loop) { try { loop.stop(); } catch (e) {} loop = null; } if (el) el.pause(); }
   function player() { if (el) return; el = new Audio(); el.preload = 'auto'; el.onended = () => play(upNext()); el.onerror = () => { if (el.dataset.id !== cur) return; bad.add(cur); play(upNext()); }; }
   /* While the opening film plays: pick the first song and load it. A tap during the film also unlocks the player, silently, so the song can start by itself the moment the film ends. */
   function prime(tap) {
-    if (turn) return; if (!ready) { const id = upNext(); if (id === 'funk') { queue.unshift(id); return; } ready = id; player(); el.dataset.id = id; el.src = 'music/' + id + '.mp3'; }
+    if (turn) return; if (!ready) { const id = upNext(); if (id === 'funk') { queue.unshift(id); return; } ready = id; player(); el.dataset.id = id; el.src = srcOf(id); }
     if (tap && el.paused) { el.muted = true; const p = el.play(); if (p) p.then(() => { if (!turn) { el.pause(); el.currentTime = 0; } }, () => {}); }
   }
   async function play(id) {
     const me = ++turn; halt(); cur = id; tell();
     if (id === 'funk') { try { loopBuf = loopBuf || await render(); } catch (e) { console.warn('music', e); return; } if (me !== turn || want <= 0) return; loop = AC.createBufferSource(); loop.buffer = loopBuf; loop.loop = true; loop.connect(gain); loop.start(); if (pick === 'mix') tm = setTimeout(() => me === turn && play(upNext()), loopBuf.duration * 3000); return; }
     player(); if (!wired) { wired = true; AC.createMediaElementSource(el).connect(gain); }
-    if (ready === id && !el.error) { el.currentTime = 0; el.muted = false; } else { el.muted = false; el.dataset.id = id; el.src = 'music/' + id + '.mp3'; } ready = ''; el.loop = false; try { await el.play(); } catch (e) { if (me === turn && e && e.name === 'NotAllowedError') cur = ''; }      // not allowed until the next tap; wake() tries again
+    if (ready === id && !el.error) { el.currentTime = 0; el.muted = false; } else { el.muted = false; el.dataset.id = id; el.src = srcOf(id); } ready = ''; el.loop = false; try { await el.play(); } catch (e) { if (me === turn && e && e.name === 'NotAllowedError') cur = ''; }      // not allowed until the next tap; wake() tries again
   }
   function start(ac) { if (!gain) { AC = ac; gain = AC.createGain(); gain.gain.value = 0; gain.connect(AC.destination); level(want); } if (want > 0 && !cur) play(ready || upNext()); }
   function level(v) { const was = want; want = v; if (!gain) return; gain.gain.setTargetAtTime(v * v * LOUD, AC.currentTime, 0.25); if (v <= 0 && was > 0) { turn++; const t = turn; setTimeout(() => { if (t === turn) { halt(); cur = ''; tell(); } }, 700); } }
-  function choose(id) { pick = id === 'mix' || SONGS.some(q => q[0] === id) ? id : 'mix'; queue = []; if (!gain || want <= 0) return; if (pick !== 'mix') { if (pick !== cur) play(pick); } else if (atMenu && cur !== MENU) play(upNext()); }
+  function choose(id) { pick = id === 'mix' || all().some(q => q[0] === id) ? id : 'mix'; queue = []; if (!gain || want <= 0) return; if (pick !== 'mix') { if (pick !== cur) play(pick); } else if (atMenu && cur !== MENU) play(upNext()); }
   function scene(menu) { if (menu === atMenu) return; atMenu = menu; ready = ''; if (!gain || want <= 0) return; const id = upNext(); if (id !== cur) play(id); }      // called as you move between the menu and a match
-  const next = () => { if (!gain || want <= 0) return; if (pick === 'mix') return play(deal()); const L = SONGS.map(q => q[0]), i = L.indexOf(cur); pick = L[(i + 1) % L.length]; play(pick); };
+  const next = () => { if (!gain || want <= 0) return; if (pick === 'mix') return play(deal()); const L = all().map(q => q[0]), i = L.indexOf(cur); pick = L[(i + 1) % L.length]; play(pick); };
+  function setMine(L) { mine = L; bad.clear(); queue = []; if (cur && cur.startsWith('u') && !L.some(q => q[0] === cur)) { pick = 'mix'; if (gain && want > 0) play(upNext()); } }
   const rest = off => { if (!el || !cur || !turn || cur === 'funk') return; off ? el.pause() : want > 0 && el.play().catch(() => {}); };   // the app was hidden or came back
-  return { scene, start, prime, level, render, LEN, SONGS, choose, next, rest, get pick() { return pick; }, get cur() { return cur; }, now: () => title(cur), watch: f => { tell = f; } };
+  return { scene, start, prime, level, render, LEN, SONGS, setMine, get mine() { return mine; }, choose, next, rest, get pick() { return pick; }, get cur() { return cur; }, now: () => title(cur), watch: f => { tell = f; } };
 })();
