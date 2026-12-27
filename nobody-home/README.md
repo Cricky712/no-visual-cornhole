@@ -1,35 +1,53 @@
 # Nobody Home
 
-A first-person survival horror game for phones and computers. Halloween, 2003: you went into an empty house on a dare and the front door locked behind you. There is a car in the garage, but it is in pieces. Find the parts, fix it and drive out before the demon gets you.
+A first-person horror game for phones and computers, set on Halloween 2003 in a three-floor suburban house. Play alone or with up to five people. Contains gore and jump scares.
 
-## How to get out
+There are two ways to play, both on the title screen.
 
-1. Find the seven things the car needs: battery, gas, front wheel, spark plugs, fan belt, the keys and the garage door opener. They move around every game. The keys are always in the bedroom safe, and the code is hidden in the house.
-2. Fit each one to the car. Heavy parts take both hands, so you cannot use your light while you carry them.
-3. Turn on the breaker in the garage.
-4. Get in, press the opener and hold on.
+## Ghost hunt
 
-## The demon
+Clear the house over seven waves. Everybody carries a laser zapper and a ghost catcher.
 
-- It hunts by sight and sound. Break its line of sight, then hide in a closet. If it sees you get in, it opens the door.
-- It sometimes checks closets anyway.
-- Later in the night it can look like one of your friends. The camcorder shows what it really is.
-- **Holy water** makes it vanish for about half a minute. You get three splashes a game and one refill, at the bathroom sink.
+1. Hold the zapper on a ghost to drain it. You can drag it around while you do. The zapper overheats if you hold it too long.
+2. When the ghost turns gold, throw the catcher under it.
+3. Between waves, spend the money on upgrades. Candy around the house heals you.
 
-Contains gore and jump scares.
+If a friend goes down, stand next to them and use E to get them up. Alone, you get two extra lives.
+
+| Ghost | What it does |
+| --- | --- |
+| Wisp | Small and fast. Dives at you |
+| Drape | Glows, then throws a plate |
+| Soot | Slow and heavy. Hits hard up close and puts the lights out |
+| The Warden | The horned one from the basement, first seen in wave 4 |
+| The Hostess | The last wave. She breaks out of the first catcher, so catch her twice |
+
+## Escape the house
+
+The front door has locked and the car in the garage is in pieces.
+
+1. Find seven parts: battery, gas, front wheel, spark plugs, fan belt, the keys and the garage door opener. They are put away in cupboards, with one heavy part on each floor. The keys are in the safe. Half the code is on the phone and half is on the computer.
+2. Fit each part to the car, turn on the breaker in the garage, get in and press the opener.
+3. The Hostess hunts you. One pistol shot sends her away for about half a minute, and so does holy water. You start with 20 rounds and can carry 100.
+4. If she gets you, you are locked in a basement closet with a guard outside. A friend has to kill it to let you out.
 
 ## Controls
 
-| Computer | Phone | What it does |
-| --- | --- | --- |
-| WASD, mouse | Left thumb, right thumb | Move and look |
-| Shift | Run | Run |
-| Left click or E | Use | Take, search, open, hide, refill |
-| Right click or F | Light | Flashlight |
-| R or middle click | Splash | Holy water |
-| Q | Cam | Camcorder with night vision |
-| G | Drop | Put down what you are carrying |
-| Esc or P | Pause button | Pause |
+| Computer | Phone | Ghost hunt | Escape |
+| --- | --- | --- | --- |
+| WASD, mouse | Left thumb, right thumb | Move and look | Move and look |
+| Shift | Run | Run | Run |
+| Left click | Zap / Fire | Hold to zap | Shoot |
+| R or middle click | Catch / Splash | Throw the catcher | Holy water |
+| E | Use | Doors, candy, help a friend | Take, search, open, hide |
+| Right click or F | Light | Flashlight (computer only) | Flashlight |
+| Q | Cam | | Camcorder with night vision |
+| G | Drop | | Put down a part |
+| 1 to 4 | Tap | Buy upgrades between waves | |
+| N | Tap | Start the next wave | |
+| M | Tap the map | Big map | Big map |
+| H | | Show or hide the key list | Show or hide the key list |
+| Esc or P | Pause button | Pause | Pause |
 
 ## Play
 
@@ -37,17 +55,17 @@ With GitHub Pages on, the game is at `nobody-home/` under the site's address. To
 
 ## Playing together
 
-Open the party screen from the title, start a party and share the 4-letter code. Up to four can play. The host's device runs the game, so the host has to keep it open. Devices connect straight to each other through PeerJS (`../lib/peerjs.min.js`), the same library Cornhole Legends uses. When the page runs inside Claude it uses Claude's own party room instead.
+Open the party screen from the title, start a party and share the 4-letter code. Up to five can play. The host picks the mode, and the host's device runs the game, so the host has to keep it open. Devices connect straight to each other through PeerJS (`../lib/peerjs.min.js`), the same library Cornhole Legends uses. When the page runs inside Claude it uses Claude's own party room instead.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole game: house, car, demon behavior, sound and party play |
+| `index.html` | The whole game: house, car, ghosts, sound and party play |
 | `crew.js` | The character portraits, made from the drawings in `../people/` |
 | `crew/` | The 19 characters as 3D models, wrapped in the same front and back drawings |
 | `tex.js` | Wall, floor, cloth and skin textures |
-| `demon.js` | The demon model |
+| `ghost.js`, `guard.js` | The Hostess and the Warden |
 | `source/` | The scripts that made the textures and models |
 
 ## Credits
@@ -56,4 +74,4 @@ Open the party screen from the title, start a party and share the 4-letter code.
 - three.js r160 (MIT), loaded from jsDelivr.
 - PeerJS (MIT).
 - Fonts from Google Fonts (SIL Open Font License).
-- The car, textures, demon model and sounds are generated by code written for this game.
+- The car, textures, ghosts, gear and sounds are generated by code written for this game.
