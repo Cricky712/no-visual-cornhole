@@ -203,7 +203,7 @@ const BSTAT = ['Slide', 'Push', 'Airmail', 'Roll bag', 'Cut shot'];
 const bagOf = c => c && c.gb ? BAGS[c.gb - 1] : null;
 const bagNeed = b => TIERS[b[6]] + (b[7] ? `, ${b[7]} LP` : ''), bagMet = (b, r) => r.t > b[6] || r.t === b[6] && r.lp >= b[7] || b[6] < 7 && r.pk >= b[6] || b[6] === 7 && !b[7] && r.pk > 6;
 function syncBags() {                                         // hand over every ranked bag a character has earned; it stays yours
-  const got = []; let o = null; for (const id of Object.keys(save.st || {})) { const r = rankOf(id); BAGS.forEach((b, i) => { const q = 'b' + (i + 1); if (b[6] && !Object.hasOwn(o || save.own || {}, q) && bagMet(b, r)) { o = Object.assign({}, o || save.own, { [q]: 0 }); got.push(b[0]); } }); }
+  const got = []; let o = null; for (const id of new Set([...Object.keys(save.st || {}), save.team[0][0]])) { const r = rankOf(id); BAGS.forEach((b, i) => { const q = 'b' + (i + 1); if (b[6] && !Object.hasOwn(o || save.own || {}, q) && bagMet(b, r)) { o = Object.assign({}, o || save.own, { [q]: 0 }); got.push(b[0]); } }); }
   if (o) { save.own = o; store(); } return got;
 }
 /* How much slower the bar runs for this shot with this bag. A slide counts as a push while a bag is on the board to push. */
@@ -215,7 +215,7 @@ const CATS = { h: ['Hats', 'gh'], e: ['Glasses', 'ge'], t: ['Tops', 'gt'], a: ['
 const item = q => { const r = q && SHOP[q[0]] && SHOP[q[0]][+q.slice(1) - 1]; return r && { id: q, k: q[0], n: +q.slice(1), name: r[0], tier: r[1], price: r[2], touch: r[3], aim: r[4], luck: r[5], calm: r[6] || 0 }; };
 const START = 500;                                            // everyone begins with this much Zenny
 const MAXZ = 999999;
-const gift = () => { if (save.gf | 0) return; const d = MAXZ - zello(); if (d > 0) save.zx = (save.zx | 0) + d; save.gf = 1; store(); if (cloud) pushLv(); };      // once for each player: filled up to the most the counter shows
+const gift = () => { if ((save.gf | 0) >= 2) return; const d = MAXZ - zello(); if (d > 0) save.zx = (save.zx | 0) + d; save.gf = 2; store(); if (cloud) pushLv(); };      // once for each player: filled up to the most the counter shows
 const spent = () => Object.entries(save.own || {}).reduce((n, [q, p]) => n + (item(q) ? Math.max(0, +p || 0) : 0), 0), zello = () => Math.max(0, START + (save.zx | 0) + (save.bw | 0) - (save.bl | 0) - spent()), zf = n => Math.round(n).toLocaleString('en-US');
 const owns = q => q === 'b1' || !!(save.own && Object.hasOwn(save.own, q)), gearOf = id => { const g = (save.gear || {})[id] || {}, o = {}; for (const k in CATS) if (g[k] && owns(k + g[k]) && item(k + g[k])) o[k] = +g[k]; return o; };
 const calmOf = c => c && c.ga ? SHOP.a[c.ga - 1] ? SHOP.a[c.ga - 1][6] / 100 : 0 : 0;
@@ -1218,11 +1218,12 @@ const dots = r => r.s ? `<span class="srs" aria-label="Promotion series">${[0, 1
 const rankCard = (r, d) => `<div class="rkc t${r.t}">${badge(r.t)}<div><b>${rankName(r)}</b><em>${r.lp} LP${d && d.n ? `<strong class="${d.n > 0 ? 'w' : 'l'}">${d.n > 0 ? '+' : '−'}${Math.abs(d.n)}</strong>` : ''}</em><i><u style="width:${r.t > 6 ? 100 : r.lp}%"></u></i>${dots(r)}<small>${esc(d && d.note || nextUp(r))}</small></div></div>`;
 
 /* ---------- stats, kept for every character you play ---------- */
-const NOST = { g: 0, w: 0, l: 0, rd: 0, pt: 0, bt: 0, bi: 0, bo: 0, sl: [0, 0], am: [0, 0], rl: [0, 0], ct: [0, 0], ul: [0, 0], fb: 0, cf: 0, bf: 0, cs: 0, bs: 0, br: 0, mvp: 0, rw: 0, rl2: 0, qr: 0, qp: 0, bg: 0, bz: [0, 0], h: [], rk: null, at: 0 };
+const NOST = { g: 0, w: 0, l: 0, rd: 0, pt: 0, bt: 0, bi: 0, bo: 0, sl: [0, 0], am: [0, 0], rl: [0, 0], ct: [0, 0], ul: [0, 0], fb: 0, cf: 0, bf: 0, cs: 0, bs: 0, br: 0, mvp: 0, rw: 0, rl2: 0, qr: 0, qp: 0, bg: 0, bz: [0, 0], mg: 0, r0: null, h: [], rk: null, at: 0 };
 function cleanStats(s) {
-  s = s && typeof s === 'object' ? s : {}; const o = {}; for (const k in NOST) o[k] = Array.isArray(NOST[k]) && k !== 'h' ? [0, 1].map(i => whole(s[k] && s[k][i], 0, 1e7)) : k === 'h' ? (Array.isArray(s.h) ? s.h : []).slice(0, 20).map(q => ({ at: whole(q && q.at, 0, 1e14), m: String(q && q.m || '').slice(0, 24), v: String(q && q.v || '').slice(0, 40), w: q && q.w ? 1 : 0, a: whole(q && q.a, 0, 99), b: whole(q && q.b, 0, 99), p: whole(q && q.p, 0, 120), lp: Number.isFinite(q && q.lp) ? whole(q.lp, -99, 99) : null, z: Number.isFinite(q && q.z) ? whole(q.z, -500, 500) : null })) : k === 'rk' ? cleanRank(s.rk) : whole(s[k], 0, k === 'at' ? 1e14 : 1e7); return o;
+  s = s && typeof s === 'object' ? s : {}; const o = {}; for (const k in NOST) o[k] = Array.isArray(NOST[k]) && k !== 'h' ? [0, 1].map(i => whole(s[k] && s[k][i], 0, 1e7)) : k === 'h' ? (Array.isArray(s.h) ? s.h : []).slice(0, 20).map(q => ({ at: whole(q && q.at, 0, 1e14), m: String(q && q.m || '').slice(0, 24), v: String(q && q.v || '').slice(0, 40), w: q && q.w ? 1 : 0, a: whole(q && q.a, 0, 99), b: whole(q && q.b, 0, 99), p: whole(q && q.p, 0, 120), lp: Number.isFinite(q && q.lp) ? whole(q.lp, -99, 99) : null, z: Number.isFinite(q && q.z) ? whole(q.z, -500, 500) : null })) : k === 'rk' ? cleanRank(s.rk) : k === 'r0' ? s.r0 ? cleanRank(s.r0) : null : whole(s[k], 0, k === 'at' ? 1e14 : 1e7); return o;
 }
-const MASTERS = ['p-hoshi', 'p-cricky'], atMaster = (id, s) => { if (MASTERS.includes(id) && s.rk.t < 7) s.rk = { t: 7, d: 0, lp: 0, s: null, pk: 7 }; return s; };      // these two are Master, whoever plays them
+/* Every character a player uses was raised to Master with 1,000 LP, once (mg). After that, wins and losses move it as usual. r0 keeps the rank they had before. */
+const atMaster = (id, s) => { if (!s.mg) { s.r0 = s.rk; s.rk = { t: 7, d: 0, lp: Math.max(1000, s.rk.t > 6 ? s.rk.lp : 0), s: null, pk: 7 }; s.mg = 1; } return s; };
 const statsOf = id => atMaster(id, cleanStats((save.st || {})[id])), rankOf = id => statsOf(id).rk;
 const stat = (id, f) => { if (!id) return; const o = statsOf(id); f(o); o.at = Date.now(); save.st = Object.assign({}, save.st, { [id]: o }); store(); }, counts = () => M && M.mode !== 'practice' && M.mode !== 'two';
 const mergeStats = far => { const o = Object.assign({}, save.st); let ch = false; for (const [k, v] of Object.entries(far || {})) { const a = cleanStats(o[k]), b = cleanStats(v); if (!o[k] || b.g > a.g || b.g === a.g && (b.bt > a.bt || b.bt === a.bt && b.at > a.at)) { o[k] = b; ch = true; } } save.st = o; return ch; };
@@ -2030,6 +2031,15 @@ function drawPick(me) {
 /* ---------- start ---------- */
 $('bMode').onclick = () => S.phase !== 'edit' && (M.mode === 'net' || M.lg ? openMenu() : M.ppr ? openStages() : openModes()); $('bMenu').onclick = () => S.phase !== 'edit' && openMenu(); $('bChars').onclick = () => { if (M.mode === 'net') return call('Match on', 'Change players after it ends', 1200); if (S.phase === 'aim' || S.phase === 'cpu') toChars(false)(); };
 document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake(); save.fmt = +b.dataset.fmt; store(); openModes(); }); $('hPrac').onclick = () => { wake(); newMatch('practice'); }; $('hSolo').onclick = openStages; $('hShop').onclick = () => { shop.who = save.team[0][0]; openShop(); }; $('hChars').onclick = toChars(false); $('hMake').onclick = () => { wake(); SND.tap(); createPop(false); }; $('hProf').onclick = () => openProfile(save.team[0][0]); $('hLad').onclick = () => openLadder(null); $('hFr').onclick = () => { wake(); SND.tap(); openFriends(null); }; $('hHow').onclick = openHow; $('hAcct').onclick = () => { acct.state !== 'err' && (acct.msg = ''); acct.user ? openAcct() : showLogin(); }; $('hNet').hidden = false; $('hNet').onclick = () => { wake(); openOnline(); };
+/* ---------- staying up to date ----------
+   Browsers may keep an old copy of the page for a while. On the website, look for a newer one and move to it, but only from the menu, never in a match, a room or while someone is typing. */
+const BUILD = (s => s && (s.getAttribute('src').match(/\?v=(\w+)/) || [])[1])(document.querySelector('script[src*="js/game.js?v="]')) || ''; let newer = '';
+const idleNow = () => !lobby && !['edit'].includes(S.phase) && (!$('login').hidden ? !$('login').querySelector('input:focus') && ![...$('login').querySelectorAll('input')].some(i => i.value) : S.phase === 'home' && !sheetName) && acct.state !== 'busy' && (!cloud || !unsent.size);
+async function lookNewer() {
+  if (!BUILD || self.claude || document.hidden) return; if (!newer) try { const r = await fetch(location.pathname, { cache: 'no-store' }), v = r.ok && ((await r.text()).match(/js\/game\.js\?v=(\w+)/) || [])[1]; if (v && v !== BUILD) newer = v; } catch (e) { return; }
+  if (!newer || !idleNow()) return; let was = ''; try { was = sessionStorage.getItem('nv-up'); sessionStorage.setItem('nv-up', newer); } catch (e) { return; } if (was !== newer) location.replace(location.pathname + '?r=' + newer + location.hash);
+}
+setTimeout(lookNewer, 1500); setInterval(() => newer && lookNewer(), 4000); setInterval(lookNewer, 240000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(lookNewer, 800); });
 async function boot(kept) {
   try { R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics. Try the page in Chrome or Safari.'; return; }
   PR = LV[save.gfx] || 2; R.setScissorTest(true); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping; cam = new T.PerspectiveCamera(46, 1, 0.05, 800); cam2 = new T.PerspectiveCamera(30, 1, 0.05, 800);
