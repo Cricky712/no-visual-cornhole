@@ -1,16 +1,18 @@
 /* The server list. There is no server of our own: two well known addresses on the matchmaking service act as notice boards,
    and whoever arrives first looks after one. If that person leaves, the next person takes over within a second or two.
-   Everyone listens to both boards, so losing one does not empty the list. */
+   Everyone listens to both boards, so losing one does not empty the list.
+   The boards are shared by every version of the game, so an update never makes people look offline to each other. Each person and room says which version they have (v);
+   rooms from another version are left out, because a match needs the same version on every phone. Keep the messages here readable by older versions. */
 const Lobby = (() => {
-  const N = 2, name = k => `novisualcornhole-board-v${Net.VERSION}-${k}`, opts = () => Object.assign({ debug: 0 }, self.NV_PEER || {}), wait = ms => new Promise(r => setTimeout(r, ms));
+  const N = 2, name = k => `novisualcornhole-board-s1-${k}`, opts = () => Object.assign({ debug: 0 }, self.NV_PEER || {}), wait = ms => new Promise(r => setTimeout(r, ms));
   let on = false, me = null, my = null, who = null, cb = () => {}, tick, boards = [], woke = 0; const S = [];                     // boards: my line to each one. S: the ones I look after
   const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').slice(0, n), int = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v) || 0));
   const RUDE = /(f+u+c+k|s+h+i+t+|b+i+t+c+h|c+u+n+t|n+[i1]+g+g|f+[a4]+g+(g|\b)|r+[a4]+p+[ei]|w+h+o+r+e|p+u+s+s+y|\bd+i+c+k+\b|\bc+o+c+k+\b|n+a+z+i+(?!l))/i;
   const clean = (v, n, d) => { const t = str(v, n).trim(); return !t || RUDE.test(t.replace(/[\s._*-]/g, '')) ? d : t; };
-  const cleanRoom = r => { if (!r || typeof r !== 'object' || !/^[A-Z0-9]{5}$/.test(r.code)) return null; return { code: r.code, num: int(r.num, 1, 999), name: clean(r.name, 24, 'Cornhole room'), host: clean(r.host, 16, 'Player'), lock: !!r.lock, kind: ['1v1', '2v2', 'co', 'duo'].includes(r.kind) ? r.kind : '1v1', stage: int(r.stage, 0, 18), n: int(r.n, 1, 4), max: int(r.max, 2, 4), play: !!r.play, bet: int(r.bet, 0, 500), ranked: !!r.ranked, look: ['finals', 'prime', 'night'].includes(r.look) ? r.look : 'finals', id: str(r.id, 24), a: str(r.a, 24), who: (Array.isArray(r.who) ? r.who : []).slice(0, 4).map(n => clean(n, 16, 'Player')) }; };
-  const cleanWho = p => ({ name: clean(p && p.name, 16, 'Player'), art: int(p && p.art, 0, 60), t: int(p && p.t, 0, 7), d: int(p && p.d, 0, 3), lp: int(p && p.lp, 0, 9999), id: str(p && p.id, 24), a: str(p && p.a, 24), st: int(p && p.st, 0, 2) });
+  const cleanRoom = r => { if (!r || typeof r !== 'object' || !/^[A-Z0-9]{5}$/.test(r.code)) return null; return { v: int(r.v, 0, 9999), code: r.code, num: int(r.num, 1, 999), name: clean(r.name, 24, 'Cornhole room'), host: clean(r.host, 16, 'Player'), lock: !!r.lock, kind: ['1v1', '2v2', 'co', 'duo'].includes(r.kind) ? r.kind : '1v1', stage: int(r.stage, 0, 18), n: int(r.n, 1, 4), max: int(r.max, 2, 4), play: !!r.play, bet: int(r.bet, 0, 500), ranked: !!r.ranked, look: ['finals', 'prime', 'night'].includes(r.look) ? r.look : 'finals', id: str(r.id, 24), a: str(r.a, 24), who: (Array.isArray(r.who) ? r.who : []).slice(0, 4).map(n => clean(n, 16, 'Player')) }; };
+  const cleanWho = p => ({ name: clean(p && p.name, 16, 'Player'), art: int(p && p.art, 0, 60), t: int(p && p.t, 0, 7), d: int(p && p.d, 0, 3), lp: int(p && p.lp, 0, 9999), id: str(p && p.id, 24), a: str(p && p.a, 24), st: int(p && p.st, 0, 2), v: int(p && p.v, 0, 9999) });
   const say = (c, m) => { try { if (c.open) c.send(m); } catch (e) { console.warn('board', e); } };
-  function changed() { const R = new Map(), P = new Map(); boards.forEach(b => { if (!b || !b.up) return; b.rooms.forEach(r => R.set(r.code, r)); b.people.forEach(p => P.set(p.id, p)); }); api.rooms = [...R.values()].sort((a, b) => a.num - b.num); api.people = [...P.values()]; api.state = boards.some(b => b && b.up) ? 'up' : boards.length && boards.every(b => b && b.bad > 1) ? 'bad' : 'wait'; cb(); }
+  function changed() { const R = new Map(), P = new Map(); boards.forEach(b => { if (!b || !b.up) return; b.rooms.forEach(r => R.set(r.code, r)); b.people.forEach(p => P.set(p.id, p)); }); const V = Net.VERSION; api.late = [...R.values(), ...P.values()].some(q => q.v > V); api.rooms = [...R.values()].filter(r => r.v === V).sort((a, b) => a.num - b.num); api.people = [...P.values()]; api.state = boards.some(b => b && b.up) ? 'up' : boards.length && boards.every(b => b && b.bad > 1) ? 'bad' : 'wait'; cb(); }
 
   /* ---- looking after a board ---- */
   function keep(k) {
@@ -52,10 +54,10 @@ const Lobby = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (others()) resign(); } else { woke = Date.now(); if (on) boards.forEach((b, k) => b && !b.up && again(k, 200)); } });
   addEventListener('pagehide', () => { boards.forEach(b => { if (b && b.c) try { b.c.close(); } catch (e) {} }); resign(); });
   const api = {
-    rooms: [], people: [], state: 'off', clean, oninvite() {},
+    rooms: [], people: [], late: false, state: 'off', clean, oninvite() {},
     send(to, x) { const b = boards.find(q => q && q.up && q.people.some(p => p.id === to)); if (!b) return false; say(b.c, Object.assign({ t: 'inv', to }, x)); return true; }, get live() { return on; }, get keeps() { return S.map(s => s ? s.c.size : -1); },
-    enter(w, f) { who = cleanWho(w); if (f) cb = f; if (!self.Peer) return; if (on) { boards.forEach(b => b && b.up && say(b.c, { t: 'in', who })); return; } on = true; api.state = 'wait'; start(); tick = setInterval(() => boards.forEach((b, k) => { if (!b || !b.up) return; if (Date.now() - Math.max(b.seen, woke) > 23000) return b.lost(); say(b.c, { t: 'ping' }); say(b.c, { t: 'room', room: my }); }), 7000); },
-    room(r) { my = r ? cleanRoom(r) : null; boards.forEach(b => b && b.up && say(b.c, { t: 'room', room: my })); },
+    enter(w, f) { who = cleanWho(Object.assign({}, w, { v: Net.VERSION })); if (f) cb = f; if (!self.Peer) return; if (on) { boards.forEach(b => b && b.up && say(b.c, { t: 'in', who })); return; } on = true; api.state = 'wait'; start(); tick = setInterval(() => boards.forEach((b, k) => { if (!b || !b.up) return; if (Date.now() - Math.max(b.seen, woke) > 23000) return b.lost(); say(b.c, { t: 'ping' }); say(b.c, { t: 'room', room: my }); }), 7000); },
+    room(r) { my = r ? cleanRoom(Object.assign({}, r, { v: Net.VERSION })) : null; boards.forEach(b => b && b.up && say(b.c, { t: 'room', room: my })); },
     refresh() { if (on) boards.forEach((b, k) => { if (!b || !b.up) again(k, 50); }); else return; changed(); },
     /* Leaving the list page: hang up, but keep a board going if other people are using it. */
     leave() { my = null; stop(); if (!others()) resign(); }

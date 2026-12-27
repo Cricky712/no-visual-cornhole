@@ -1541,7 +1541,7 @@ function createPop(first) {                                  // "Create your pla
   $('wX').onclick = () => { SND.tap(); met(); closeSheet(); if (first) lateJoin(); };
   $('wMake').onclick = () => { wake(); firstEdit(); }; $('wPick').onclick = () => { wake(); met(); if (!lateJoin()) openChars(); };
 }
-const met = () => { save.met = true; store(); }, lateJoin = () => { const j = Net.available && /join=/.test(location.hash); if (j) openOnline(); return j; };
+const met = () => { save.met = true; store(); }, lateJoin = () => { const j = Net.available && /join=/.test(location.hash); if (j) openOnline(); else upBack(); return j; };
 function firstEdit() { slot = [0, 0]; startEdit(null); S.first = true; S.draft.name = ''; Object.assign(S.draft, { shirt: '#ffffff', trim: '#1459d9', pants: '#1459d9', shoes: '#1459d9', bag: '#1459d9', bag2: '#ffffff' }); reDraft(); editUI(); }
 function surprise() {                                         // a random look; the name, number, photo and skills stay as they are
   const d = S.draft, O = Character.OPTIONS, r = a => a[Math.random() * a.length | 0], n = k => Math.random() * O[k].length | 0;
@@ -1725,7 +1725,7 @@ Net.handler = (m, from) => {
   if (m.t === 'lead' && !Net.hosting && lobby) return takeOver(m);
   if (m.t === 'moved' && !Net.hosting && /^[A-Z0-9]{5}$/.test(m.code)) { const was = lobby ? placeOf(Net.me) : -1; return joinRoom(m.code, String(m.pass || ''), 7, was); }
   if (m.t === 'bye' && !Net.hosting && S.phase === 'edit') S.room = false;
-  if (m.t === 'nope') { Net.leave(); lobby = null; if (on) goHome(); return openOnline(String(m.why).slice(0, 120)); }
+  if (m.t === 'nope') { Net.leave(); lobby = null; if (on) goHome(); { const old = /version/.test(m.why), c = lastJoin; openOnline(old ? 'That room is on a different version. Checking for an update…' : String(m.why).slice(0, 120)); if (old) { upJoin = c; lookNewer(true).then(() => { if (!newer) { upJoin = ''; if (sheetName === 'rooms') openOnline('You have the newest version. Ask the other player to close the game and open it again.'); } }); } return; } }
   if (m.t === 'start' && !Net.hosting) return beginNet(m);
   if (m.t === 'npc' && on && !Net.hosting) { const i = lobby && lobby.players.some(p => p.idx === m.who); toNpc(m.who | 0, num(m.ppr, 1, 10, 4)); if (i) { const k = placeOf(m.who); if (k >= 0) lobby.slots[k] = null; lobby.players = lobby.players.filter(p => p.idx !== m.who); } return; }
   if (m.t === 'sync' && on && !Net.hosting) return synced(m);
@@ -1941,7 +1941,7 @@ function openOnline(msg = '') {
   /* Quick join: a real person first. If nobody is waiting, the AI player closest to your rank. */
   $('rQuick').onclick = async () => { wake(); const b = $('rQuick'); for (let i = 0; i < 12 && Lobby.state === 'wait'; i++) { b.textContent = 'Looking…'; await new Promise(r => setTimeout(r, 250)); if (sheetName !== 'rooms') return; } const q = Lobby.rooms.filter(z => !isBlocked(z) && !z.play && !z.lock && z.n < z.max && inCh(z)).sort((a, b) => b.n / b.max - a.n / a.max)[0]; if (q) return joinRoom(q.code); const a = lgRooms().find(inCh); a ? openLg(a) : newRoom(); };
   $('rmList').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); const a = lgRooms().find(z => z.code === b.dataset.c); if (a) return openLg(a); const q = Lobby.rooms.find(z => z.code === b.dataset.c); if (q) q.lock ? askPass(q) : joinRoom(q.code); };
-  Lobby.enter(meNow(), onBoards); drawRooms();
+  Lobby.enter(meNow(), onBoards); drawRooms(); lookNewer();
 }
 const inCh = r => room.ch === 'all' || (room.ch === 'ranked' ? r.ranked : r.kind === room.ch);
 const rankedPair = () => { room.ch = 'duo'; openOnline(); };      // straight to the 2 v 2 ranked rooms against AI pairs
@@ -1953,8 +1953,8 @@ function drawRooms() {
 }
 function askPass(r) { sheet('pass', `<h2>${esc(r.name)}</h2><label class="opt" for="rPw">Room password<input type="text" id="rPw" maxlength="12" autocomplete="off"></label><div class="row"><button id="pwX">Back</button><button id="pwGo" class="primary" style="flex:1">Join</button></div>`); $('pwX').onclick = () => openOnline(); $('pwGo').onclick = () => joinRoom(r.code, $('rPw').value.trim()); $('rPw').onkeydown = e => { if (e.key === 'Enter') $('pwGo').click(); }; $('rPw').focus(); }
 let joining = 0;
-async function joinRoom(code, pass = '', tries = 1, was = -1, key = '') {
-  invNext = null;
+let lastJoin = ''; async function joinRoom(code, pass = '', tries = 1, was = -1, key = '') {
+  invNext = null; lastJoin = code;
   const n = ++joining; if (tries < 2) sheet('wait', '<h2>Joining…</h2><p>Connecting to the room.</p><div class="list"><button id="jX">Cancel</button></div>'); if ($('jX')) $('jX').onclick = () => { joining++; Net.leave(); openOnline(); }; lobby = null;
   for (let k = 0; k < tries; k++) { try { await Net.join(code); if (n !== joining) return; Net.send({ t: 'hello', v: Net.VERSION, chars: [myChar()], card: myCard(), cid: cid(), a: acctId(), uid: myUid(), pass, was, key }); return; } catch (e) { if (n !== joining) return; if (k === tries - 1) return openOnline(/No match/.test(e.message) ? 'That room has closed.' : e.message); await new Promise(r => setTimeout(r, 900)); } }
 }
@@ -2035,11 +2035,11 @@ function friendBtn() { const b = $('hFrT'); if (b) { const n = friendsOn(); b.te
 
 /* ---- rows shared by the friends page and the invite page ---- */
 const fFace = p => { const c = { art: p.art }; return Art.has(c) && !(p.art > 18 && p.art < 40) ? `<img alt="" src="${Art.icon(c)}">` : `<i class="fph">${PEOPLE}</i>`; };
-const DOING = ['On the menu', 'In a room', 'Playing a match'], doingOf = p => { const q = isUp(p); return q ? DOING[q.st] : 'Offline'; };
+const oldVer = q => !!q && q.v !== Net.VERSION, DOING = ['On the menu', 'In a room', 'Playing a match'], doingOf = p => { const q = isUp(p); return q ? oldVer(q) ? q.v > Net.VERSION ? 'Has a newer version. Yours is updating' : 'Needs the latest version' : DOING[q.st] : 'Offline'; };
 const pRow = (p, btns, note) => { const q = isUp(p), k = p.a || p.id; return `<div class="fdw" data-k="${esc(k)}"><span class="fdf">${fFace(p)}<u class="${q ? q.st === 2 ? 'mid' : 'up' : ''}"></u></span><span class="fdn"><b>${esc(p.name)}</b><small>${badge(p.t)}${rankName(p)}</small><small>${note || doingOf(p)}</small></span><span class="fdb">${btns}</span></div>`; };
 const byKey = k => [...Lobby.people, ...(save.fr || []), ...(lobby ? lobby.players.map(whoIs) : [])].find(p => (p.a || p.id) === k);
 const inRoom = p => !!lobby && lobby.players.some(q => same(whoIs(q), p)), sent = new Map(), invKeys = new Map();
-const invBtn = p => { const q = isUp(p); if (!q) return ''; if (inRoom(p)) return '<em>In this room</em>'; if (q.st === 2) return '<em>Busy</em>'; const w = Date.now() - (sent.get(p.a || p.id) || 0) < 15000; return `<button data-do="inv" class="gr" ${w ? 'disabled' : ''}>${w ? 'Invited' : 'Invite'}</button>`; };
+const invBtn = p => { const q = isUp(p); if (!q) return ''; if (inRoom(p)) return '<em>In this room</em>'; if (oldVer(q)) return '<em>Update needed</em>'; if (q.st === 2) return '<em>Busy</em>'; const w = Date.now() - (sent.get(p.a || p.id) || 0) < 15000; return `<button data-do="inv" class="gr" ${w ? 'disabled' : ''}>${w ? 'Invited' : 'Invite'}</button>`; };
 const strangers = () => Lobby.people.filter(p => !isMe(p) && !isFriend(p) && !isBlocked(p)).sort((a, b) => a.st - b.st || a.name.localeCompare(b.name)), buddies = () => (save.fr || []).filter(f => f.s === 1).map(f => Object.assign({}, f)).sort((a, b) => !!isUp(b) - !!isUp(a) || a.name.localeCompare(b.name));
 const sure = (b, t = 'Tap to confirm') => { if (b.dataset.ok) return true; b.dataset.ok = 1; b.textContent = t; frHold = Date.now() + 4000; return false; }; let frHold = 0;      // the list does not redraw under a button that waits for a second tap
 function blockNow(p) {
@@ -2080,7 +2080,7 @@ function drawInvite() {
 }
 async function shareLink(b) { const url = location.href.split('#')[0] + '#join=' + Net.code; try { if (navigator.share) await navigator.share({ title: 'Cornhole Legends', text: 'Join my cornhole room.', url }); else { frHold = Date.now() + 2500; await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Could not copy'; } }
 function sendInvite(p) {
-  const q = isUp(p); if (!q || !Net.hosting || !lobby) return call(whoIs(p).name + ' is offline', '', 1300); if (!places().some(i => !lobby.slots[i])) return call('The room is full', '', 1300);
+  const q = isUp(p); if (!q || !Net.hosting || !lobby) return call(whoIs(p).name + ' is offline', '', 1300); if (oldVer(q)) return call(whoIs(p).name + ' needs to update', 'Ask them to close the game and open it again', 2200); if (!places().some(i => !lobby.slots[i])) return call('The room is full', '', 1300);
   const k = Net.newCode() + Net.newCode(); invKeys.set(k, q.id); kicked.delete(q.id); if (invKeys.size > 60) invKeys.delete(invKeys.keys().next().value); if (!Lobby.send(q.id, { key: k })) return call('Could not send it', 'Try again in a moment', 1500); sent.set(p.a || p.id, Date.now()); setTimeout(() => lobby && lobby.view === 'inv' && drawInvite(), 15100);
 }
 
@@ -2104,14 +2104,23 @@ function drawPick(me) {
 $('bMode').onclick = () => S.phase !== 'edit' && (M.mode === 'net' || M.lg ? openMenu() : M.ppr ? openStages() : openModes()); $('bMenu').onclick = () => S.phase !== 'edit' && openMenu(); $('bChars').onclick = () => { if (M.mode === 'net') return call('Match on', 'Change players after it ends', 1200); if (S.phase === 'aim' || S.phase === 'cpu') toChars(false)(); };
 document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { wake(); save.fmt = +b.dataset.fmt; store(); openModes(); }); $('hPrac').onclick = () => { wake(); newMatch('practice'); }; $('hSolo').onclick = openStages; $('hShop').onclick = () => { shop.who = save.team[0][0]; openShop(); }; $('hChars').onclick = toChars(false); $('hMake').onclick = () => { wake(); SND.tap(); createPop(false); }; $('hProf').onclick = () => openProfile(save.team[0][0]); $('hLad').onclick = () => openLadder(null); $('hFr').onclick = () => { wake(); SND.tap(); openFriends(null); }; $('hHow').onclick = openHow; $('hAcct').onclick = () => { acct.state !== 'err' && (acct.msg = ''); acct.user ? openAcct() : showLogin(); }; $('hNet').hidden = false; $('hNet').onclick = () => { wake(); openOnline(); };
 /* ---------- staying up to date ----------
-   Browsers may keep an old copy of the page for a while. On the website, look for a newer one and move to it, but only from the menu, never in a match, a room or while someone is typing. */
-const BUILD = (s => s && (s.getAttribute('src').match(/\?v=(\w+)/) || [])[1])(document.querySelector('script[src*="js/game.js?v="]')) || ''; let newer = '';
-const idleNow = () => !lobby && !['edit'].includes(S.phase) && (!$('login').hidden ? !$('login').querySelector('input:focus') && ![...$('login').querySelectorAll('input')].some(i => i.value) : S.phase === 'home' && !sheetName) && acct.state !== 'busy' && (!cloud || !unsent.size);
-async function lookNewer() {
-  if (!BUILD || self.claude || document.hidden) return; if (!newer) try { const r = await fetch(location.pathname, { cache: 'no-store' }), v = r.ok && ((await r.text()).match(/js\/game\.js\?v=(\w+)/) || [])[1]; if (v && v !== BUILD) newer = v; } catch (e) { return; }
-  if (!newer || !idleNow()) return; let was = ''; try { was = sessionStorage.getItem('nv-up'); sessionStorage.setItem('nv-up', newer); } catch (e) { return; } if (was !== newer) location.replace(location.pathname + '?r=' + newer + location.hash);
+   Browsers may keep an old copy of the page for a while, and players on different versions can't share a match. So the website looks for a newer copy often, and moves to it by itself
+   on the menu, in the server lobby and on the friends page. In a room it shows a button instead. It never interrupts a match, an edit or typing. */
+const BUILD = (s => s && (s.getAttribute('src').match(/\?v=(\w+)/) || [])[1])(document.querySelector('script[src*="js/game.js?v="]')) || ''; let newer = '', upAt = 0, upJoin = '';
+const typing = () => { const e = document.activeElement; return !!e && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.tagName); };
+const idleNow = () => !lobby && !typing() && acct.state !== 'busy' && (!$('login').hidden ? ![...$('login').querySelectorAll('input')].some(i => i.value) : S.phase === 'home' && ['', 'rooms', 'friends'].includes(sheetName));
+function upNew() { const c = upJoin; try { sessionStorage.setItem('nv-up', newer); if (['rooms', 'friends'].includes(sheetName) && !c) sessionStorage.setItem('nv-back', sheetName); } catch (e) {} location.replace(location.pathname + '?r=' + newer + '-' + Date.now().toString(36) + (c ? '#join=' + c : location.hash)); }
+function upBar() {                                           // for when it can't move by itself
+  let d = $('upBar'); const show = !!newer && !idleNow() && $('login').hidden && (S.phase === 'home' || S.phase === 'over' || !!lobby) && doing() < 2; if (!show) { if (d) d.hidden = true; return; }
+  if (!d) { d = document.createElement('div'); d.id = 'upBar'; d.setAttribute('role', 'status'); document.body.append(d); d.onclick = e => { if (!e.target.closest('button')) return; if (lobby && !Net.hosting) upJoin = Net.code; Lobby.room(null); upNew(); }; }
+  const t = `<span>A new version is out. You can only play with people who have it.</span><button>${lobby && Net.hosting ? 'Close room and update' : 'Update'}</button>`; if (d.dataset.t !== t) { d.dataset.t = t; d.innerHTML = t; } d.hidden = false;
 }
-setTimeout(lookNewer, 1500); setInterval(() => newer && lookNewer(), 4000); setInterval(lookNewer, 240000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(lookNewer, 800); });
+async function lookNewer(now) {
+  if (!BUILD || self.claude || document.hidden) return; if (!newer && (now === true || Date.now() - upAt > 15000)) { upAt = Date.now(); try { const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }), v = r.ok && ((await r.text()).match(/js\/game\.js\?v=(\w+)/) || [])[1]; if (v && v !== BUILD) newer = v; } catch (e) { return; } }
+  if (!newer) return; if (!idleNow()) return upBar(); let was = ''; try { was = sessionStorage.getItem('nv-up'); } catch (e) { return; } if (was !== newer) upNew(); else { upBar(); }
+}
+const upBack = () => { let k = ''; try { k = sessionStorage.getItem('nv-back'); sessionStorage.removeItem('nv-back'); } catch (e) {} if (k === 'rooms') openOnline(); else if (k === 'friends') openFriends(); };
+setTimeout(lookNewer, 1500); setInterval(() => newer && lookNewer(), 3000); setInterval(() => { if (Lobby.late) lookNewer(); }, 4000); setInterval(lookNewer, 90000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(lookNewer, 800); });
 async function boot(kept) {
   try { R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics. Try the page in Chrome or Safari.'; return; }
   PR = LV[save.gfx] || 2; R.setScissorTest(true); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NoToneMapping; cam = new T.PerspectiveCamera(46, 1, 0.05, 800); cam2 = new T.PerspectiveCamera(30, 1, 0.05, 800);
