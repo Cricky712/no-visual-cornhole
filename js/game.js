@@ -1060,6 +1060,8 @@ function boardCam(w, h) { const p = Phys.toWorld(0, 0.35, 3.1), l = Phys.toWorld
 let sw = 0, sh = 0, PR = 2, slow = 0.012, seen = 0, tickN = 0; const LV = { sharp: 2.6, auto: 2, smooth: 1.25 }, fru = new T.Frustum(), fm = new T.Matrix4(), ball = new T.Sphere();
 function cull(c) { c.updateMatrixWorld(); fru.setFromProjectionMatrix(fm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); return actors.filter(a => { if (!a.visible) return false; ball.center.copy(a.position); ball.center.y = 0.95; ball.radius = 1.15; return !fru.intersectsSphere(ball); }); }
 const SPLIT = () => sw > 700 ? 0.68 : 0.6;
+let vhWas = 0; function fitScreen() { const h = Math.round(innerHeight); if (h && h !== vhWas) { vhWas = h; document.documentElement.style.setProperty('--vh', h + 'px'); } }
+fitScreen(); ['resize', 'orientationchange', 'focus', 'pageshow', 'fullscreenchange'].forEach(e => addEventListener(e, () => { fitScreen(); setTimeout(fitScreen, 300); })); document.addEventListener('visibilitychange', fitScreen); if (self.visualViewport) visualViewport.addEventListener('resize', fitScreen); setInterval(fitScreen, 700);
 function resize() { const r = $('stage').getBoundingClientRect(); if (!r.width || (r.width === sw && r.height === sh)) return; sw = r.width; sh = r.height; R.setPixelRatio(Math.min(devicePixelRatio || 1, PR)); R.setSize(sw, sh, false); $('split').style.left = `calc(${SPLIT() * 100}% - 2px)`; }
 function view(c, x, w) {
   R.setViewport(x, 0, w, sh); R.setScissor(x, 0, w, sh); if (c === cam) { cam.aspect = w / sh; cam.updateProjectionMatrix(); }
