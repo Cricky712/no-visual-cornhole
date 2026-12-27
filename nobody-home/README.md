@@ -9,7 +9,7 @@ Contains gore and jump scares.
 Once this folder is on the `main` branch and GitHub Pages is on, the game is at `nobody-home/` under the site's address. To run it on your own computer, start a web server in the repo's top folder (`python3 -m http.server`) and open `http://localhost:8000/nobody-home/`.
 
 - **Phone:** left thumb moves, right thumb looks.
-- **Computer:** WASD to move, mouse to look, Shift to run, F for the light, E to use, 1 to 5 for tools, C for the case file.
+- **Computer:** WASD to move, mouse to look, hold Shift to run. Click (or E) to use, right click (or F) for the light, 1 to 5 or the mouse wheel for tools, C for the case file, Esc to pause.
 
 ## Playing together
 
