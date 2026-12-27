@@ -269,17 +269,25 @@ const Arena = (() => {
   /* ribbon behind the bag, and the flash when a throw is struck perfectly */
   const TN = 20;
   /* the golden aura around someone charging an Ultimate: a hard-edged flame behind them, a thin one in front, and pebbles lifting off the floor */
-  const FLAME = `varying vec2 q; uniform float t, pw, fr, seed; float h(float n) { return fract(sin(n * 91.7) * 43758.5); } float ns(float n) { float i = floor(n), f = fract(n); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
+  const FLAME = `varying vec2 q; uniform float t, pw, fr, seed, zap, rk; uniform vec3 cA, cB, cC; float h(float n) { return fract(sin(n * 91.7) * 43758.5); } float ns(float n) { float i = floor(n), f = fract(n); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
   void main() { float x = (q.x - .5) * 2., y = q.y, sd = x < 0. ? 0. : .43, base = mix(.66, 0., pow(clamp((y - .12) / .88, 0., 1.), 1.7)) * smoothstep(-.12, .14, y);
-    float a = fract(y * 2.7 - abs(x) * 1.9 - t * 2.3 + sd + seed), b = fract(y * 4.6 - abs(x) * 2.6 - t * 3.7 + sd * 2.1), w = base * (.6 + .36 * a * a + .2 * b * b + .06 * sin(t * 23.)) * (.45 + .55 * pw), d = w - abs(x + (ns(y * 5. - t * 5.) - .5) * .09);
-    float in_ = smoothstep(0., .02, d), core = smoothstep(.02, .2, d); vec3 c = mix(vec3(1., .72, .05), vec3(1., .96, .45), smoothstep(.0, .06, d)); c = mix(c, vec3(1., 1., .8), smoothstep(.9, 1., a) * .8);
-    float al = in_ * mix(.95, fr > .5 ? .0 : .4, core) * (fr > .5 ? .5 : 1.);
-    float k = floor((x + 1.) * 17.), n = h(k + floor(seed * 9.)), ln = step(.62, n) * smoothstep(.5, .1, abs(fract((x + 1.) * 17.) - .5) * 1.6) * smoothstep(.42, .0, abs(fract(y * .8 - t * (1.1 + n * 1.6) + n * 9.) - .5)) * smoothstep(1., .7, abs(x)) * smoothstep(1., .75, y) * pw; if (ln * .8 > al) { al = ln * .8; c = vec3(1., .88, .25); }
-    float g = floor(t * 11.), on = step(.45, h(g + seed * 7.)) * pw, z = (ns(y * 9. + g * 13.) - .5) * .9 + (ns(y * 27. + g * 5.) - .5) * .3 + (h(g) - .5) * .7, bolt = on * smoothstep(.022, .006, abs(x - z)) * smoothstep(.0, .1, y) * smoothstep(.85, .7, y); if (bolt > .05) { c = mix(c, vec3(.93, 1., 1.), bolt); al = max(al, bolt); }
+    float a = fract(y * 2.7 - abs(x) * 1.9 - t * 2.3 + sd + seed), b = fract(y * 4.6 - abs(x) * 2.6 - t * 3.7 + sd * 2.1), w = base * (.6 + .36 * a * a + .2 * b * b + .06 * sin(t * 23.)) * mix(.45 + .55 * pw, .82 + .3 * pw, rk), d = w - abs(x + (ns(y * 5. - t * 5.) - .5) * .09);
+    float in_ = smoothstep(0., .02, d), core = smoothstep(.02, .2, d); vec3 c = mix(cA, cB, smoothstep(.0, mix(.06, .5, rk), d)); c = mix(c, cC, smoothstep(.9, 1., a) * .8);
+    float al = in_ * mix(mix(.95, fr > .5 ? .0 : .4, core) * (fr > .5 ? .5 : 1.), .5 + .34 * pw, rk);
+    float k = floor((x + 1.) * 17.), n = h(k + floor(seed * 9.)), ln = step(.62, n) * smoothstep(.5, .1, abs(fract((x + 1.) * 17.) - .5) * 1.6) * smoothstep(.42, .0, abs(fract(y * .8 - t * (1.1 + n * 1.6) + n * 9.) - .5)) * smoothstep(1., .7, abs(x)) * smoothstep(1., .75, y) * pw; if (ln * .8 > al) { al = ln * .8; c = cB; }
+    float g = floor(t * 11.), on = step(.45, h(g + seed * 7.)) * pw * zap, z = (ns(y * 9. + g * 13.) - .5) * .9 + (ns(y * 27. + g * 5.) - .5) * .3 + (h(g) - .5) * .7, bolt = on * smoothstep(.022, .006, abs(x - z)) * smoothstep(.0, .1, y) * smoothstep(.85, .7, y); if (bolt > .05) { c = mix(c, vec3(.93, 1., 1.), bolt); al = max(al, bolt); }
     if (al < .01) discard; gl_FragColor = vec4(c, al * min(1., pw * 1.6)); }`;
+  const FLV = 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', v3 = h => { const c = new T.Color(); c.set(h); const n = parseInt(h.slice(1), 16); return new T.Vector3((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
+  /* the same flame in the colors of a rank. q: { c: edge, h: heart }, lv 1 to 4; lightning is for the top tier only */
+  function flame(q, lv, seed = Math.random()) { const m = new T.Mesh(new T.PlaneGeometry(2.1, 2.2).translate(0, 1.03, 0), new T.ShaderMaterial({ uniforms: { t: { value: seed * 40 }, pw: { value: 0 }, fr: { value: 0 }, seed: { value: seed }, zap: { value: lv > 3 ? 1 : lv > 2 ? 0.45 : 0 }, rk: { value: 1 }, cA: { value: v3(q.c) }, cB: { value: v3(q.h) }, cC: { value: new T.Vector3(1, 1, 1) } }, vertexShader: FLV, fragmentShader: FLAME, transparent: true, depthWrite: false, side: T.DoubleSide })); m.renderOrder = 1; m.userData.lv = lv; return m; }
+  function flames(S, L, C, cam, dt) {
+    const g = S.flm || (S.flm = (() => { const q = new T.Group(); S.sc.add(q); return q; })()); L.forEach((q, i) => { let m = g.children[i]; if (!m || m.userData.lv !== q.lv) { const n = flame(C[q.lv], q.lv); if (m) { g.remove(m); m.geometry.dispose(); m.material.dispose(); g.add(n); g.children.splice(g.children.indexOf(n), 1); g.children.splice(i, 0, n); } else g.add(n); m = n; }
+      const y = Math.atan2(cam.position.x - q.at.x, cam.position.z - q.at.z); m.visible = true; m.position.set(q.at.x - Math.sin(y) * 0.2, 0, q.at.z - Math.cos(y) * 0.2); m.rotation.y = y; m.scale.setScalar(q.k); const u = m.material.uniforms; u.t.value = (u.t.value + dt) % 600; u.pw.value += (q.pw - u.pw.value) * Math.min(1, dt ? dt * 6 : 1); });
+    for (let i = L.length; i < g.children.length; i++) g.children[i].visible = false;
+  }
   function auraMake(S) {
     const g = S.aura = new T.Group(), rk = new T.DodecahedronGeometry(0.028, 0), rm = new T.MeshLambertMaterial({ color: '#c9a25a', emissive: '#6a4a10' }); g.visible = false; S.sc.add(g);
-    const mk = (fr, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h).translate(0, h / 2 - 0.07, 0), new T.ShaderMaterial({ uniforms: { t: { value: 0 }, pw: { value: 0 }, fr: { value: fr }, seed: { value: fr * 0.37 } }, vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FLAME, transparent: true, depthWrite: false, side: T.DoubleSide })); m.renderOrder = fr ? 6 : 1; g.add(m); return m; };
+    const mk = (fr, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h).translate(0, h / 2 - 0.07, 0), new T.ShaderMaterial({ uniforms: { t: { value: 0 }, pw: { value: 0 }, fr: { value: fr }, seed: { value: fr * 0.37 }, zap: { value: 1 }, rk: { value: 0 }, cA: { value: new T.Vector3(1, 0.72, 0.05) }, cB: { value: new T.Vector3(1, 0.96, 0.45) }, cC: { value: new T.Vector3(1, 1, 0.8) } }, vertexShader: FLV, fragmentShader: FLAME, transparent: true, depthWrite: false, side: T.DoubleSide })); m.renderOrder = fr ? 6 : 1; g.add(m); return m; };
     S.auB = mk(0, 2.5, 2.25); S.auF = mk(1, 2.1, 1.9); S.auR = Array.from({ length: 12 }, (_, i) => { const m = new T.Mesh(rk, rm); m.scale.setScalar(0.5 + (i * 7 % 5) * 0.28); g.add(m); return m; });
   }
   function aura(S, at, pw, cam, dt) {                          // at: where they stand, or nothing to put it out
@@ -309,5 +317,5 @@ const Arena = (() => {
     S.cheer += ((cheer ? 1 : 0) - S.cheer) * Math.min(1, dt * (cheer ? 6 : 1.4)); const u = S.crowd.material.uniforms; u.time.value = t; u.cheer.value = S.cheer;
     S.cones.forEach((k, i) => k.rotation.x = Math.sin(t * (0.5 + S.cheer * 2) + i) * (0.12 + S.cheer * 0.25)); S.beam.opacity = 0.012 + S.cheer * 0.035;
   }
-  return { build, setLook, screen, LOOKS, bagMesh, heldBag, loadHeld, drape, handoff, carried, ground, flash, aura, trail, burst, tick, cv };
+  return { build, setLook, screen, LOOKS, bagMesh, heldBag, loadHeld, drape, handoff, carried, ground, flash, aura, flame, flames, trail, burst, tick, cv };
 })();
