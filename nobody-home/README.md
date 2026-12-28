@@ -1,4 +1,4 @@
-# Nobody Home
+# Dontae's Playhouse
 
 A first-person shooter for phones and computers, set in Brackwater on Halloween 2003. Play against bots or with up to five friends. Contains gore and jump scares.
 
@@ -14,7 +14,15 @@ Two teams, one on one up to three on three. The first team to the number of kill
 | 2 v 2 | 25 | 7 minutes |
 | 3 v 3 | 40 | 10 minutes |
 
-Maps: Container Yard, Downtown, Museum, Pier. Bots can be easy, normal or hard. Pick a main gun, a second weapon and something to throw. A new kit takes effect the next time you respawn. Character powers are off in matches.
+| Map | Upstairs | Below |
+| --- | --- | --- |
+| Container Yard | Walkways across the container tops, a two-floor office | Drain tunnels |
+| Downtown | Hotel, arcade, shops and a car park, joined by three bridges | Underpass |
+| The Fab Shop | Offices, and catwalks over the shop floor | Store rooms |
+
+The small map shows the floor you are on. A triangle is somebody on the floor above or below. Orange stripes are stairs.
+
+Bots can be easy, normal or hard. Pick a main gun, a second weapon and something to throw. A new kit takes effect the next time you respawn. Character powers are off in matches.
 
 | Kills in a row | What you get |
 | --- | --- |
@@ -24,12 +32,11 @@ Maps: Container Yard, Downtown, Museum, Pier. Bots can be easy, normal or hard. 
 
 ## Evacuation
 
-The city is overrun. Fight from the museum to the pier and get on the last helicopter out.
+The city is overrun. Fight from the loading dock to the container yard and get on the last helicopter out.
 
-1. Go from the museum to the loading dock and hold out while the gate opens.
-2. Cross the streets to the safe house. It is a checkpoint: if everybody dies later, the host can restart from there.
-3. Start the generator in the yard and hold the second gate.
-4. Use the radio on the pier, hold out until the helicopter lands, and get in.
+1. Cross the streets to the safe house. It is a checkpoint: if everybody dies later, the host can restart from there.
+2. Cross the yard and start the generator. It powers the landing lights.
+3. Hold out until the helicopter lands, and get in.
 
 Pick up guns, ammo, throwables, medkits and pills on the way. You carry one main gun and one sidearm or melee weapon. Each character has a power that charges up, plus a perk. If a friend goes down, stand next to them and use E. Alone, computer teammates come with you.
 
@@ -47,7 +54,7 @@ Pick up guns, ammo, throwables, medkits and pills on the way. You carry one main
 
 ## Ghost hunt
 
-Clear a big museum over seven waves. Everybody carries a laser zapper and a ghost catcher.
+Clear the streets over seven waves. Everybody carries a laser zapper and a ghost catcher.
 
 1. Hold the zapper on a ghost to drain it. The zapper overheats if you hold it too long.
 2. When the ghost turns gold, throw the catcher under it.
@@ -87,6 +94,7 @@ The front door has locked and the car in the garage is in pieces.
 | --- | --- | --- |
 | WASD, mouse, Shift | Left thumb, right thumb, Run | Move, look, run |
 | Left click, right click | Fire, Aim | Shoot or swing, aim down the sights |
+| Space, C | | Jump, crouch |
 | R | Reload | Reload |
 | V or middle click | Shove | Push the infected back |
 | 1, 2 or wheel | Swap | Switch weapon |
@@ -102,6 +110,7 @@ The front door has locked and the car in the garage is in pieces.
 | --- | --- | --- | --- |
 | WASD, mouse | Left thumb, right thumb | Move and look | Move and look |
 | Shift | Run | Run | Run |
+| Space, C | | Jump, crouch | Jump, crouch |
 | Left click | Zap / Fire | Hold to zap | Shoot |
 | R or middle click | Catch / Splash | Throw the catcher | Holy water |
 | E | Use | Doors, candy, help a friend | Take, search, open, hide |
@@ -116,7 +125,7 @@ The front door has locked and the car in the garage is in pieces.
 
 ## Play
 
-With GitHub Pages on, the game is at `nobody-home/` under the site's address. To run it on your own computer, start a web server in the repo's top folder (`python3 -m http.server`) and open `http://localhost:8000/nobody-home/`.
+With GitHub Pages on, the game is at `nobody-home/` under the site's address. The folder keeps the game's old name so that shared links still work. To run it on your own computer, start a web server in the repo's top folder (`python3 -m http.server`) and open `http://localhost:8000/nobody-home/`.
 
 ## Playing together
 
@@ -126,7 +135,7 @@ Open the party screen from the title, start a party and share the 4-letter code.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole game: house, museum, city, sound and party play |
+| `index.html` | The whole game: house, city, match maps, sound and party play |
 | `crew.js` | The character portraits, made from the drawings in `../people/` |
 | `crew/` | The 19 characters as 3D models, wrapped in the same front and back drawings |
 | `tex.js` | Wall, floor, cloth and skin textures |
