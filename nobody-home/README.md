@@ -1,26 +1,35 @@
 # Nobody Home
 
-A first-person horror game for phones and computers, set on Halloween 2003 in a three-floor suburban house. Play alone or with up to five people. Contains gore and jump scares.
+A first-person game for phones and computers, set on Halloween 2003. Play alone or with up to five people. Contains gore and jump scares.
 
-There are two ways to play, both on the title screen.
+There are three ways to play, all on the title screen.
+
+## Evacuation
+
+The city is overrun. Fight from the museum to the pier and get on the last helicopter out.
+
+1. Go from the museum to the loading dock and hold out while the gate opens.
+2. Cross the streets to the safe house. It is a checkpoint: if everybody dies later, the host can restart from there.
+3. Start the generator in the yard and hold the second gate.
+4. Use the radio on the pier, hold out until the helicopter lands, and get in.
+
+Pick up guns, ammo, throwables, medkits and pills on the way. Each character has a power that charges up, plus a perk. If a friend goes down, stand next to them and use E. Alone, computer teammates come with you.
+
+| Infected | What it is |
+| --- | --- |
+| Walkers | Three kinds. They come in crowds |
+| Gasbag, Skitter, Riot, Howler | Special infected. The Riot is armoured in front |
+| The Butcher, The Colossus | Bosses |
 
 ## Ghost hunt
 
-Clear the house over seven waves. Everybody carries a laser zapper and a ghost catcher.
+Clear a big museum over seven waves. Everybody carries a laser zapper and a ghost catcher.
 
-1. Hold the zapper on a ghost to drain it. You can drag it around while you do. The zapper overheats if you hold it too long.
+1. Hold the zapper on a ghost to drain it. The zapper overheats if you hold it too long.
 2. When the ghost turns gold, throw the catcher under it.
-3. Between waves, spend the money on upgrades. Candy around the house heals you.
+3. Between waves, spend the money on upgrades. Candy heals you.
 
-If a friend goes down, stand next to them and use E to get them up. Alone, you get two extra lives.
-
-| Ghost | What it does |
-| --- | --- |
-| Wisp | Small and fast. Dives at you |
-| Drape | Glows, then throws a plate |
-| Soot | Slow and heavy. Hits hard up close and puts the lights out |
-| The Warden | The horned one from the basement, first seen in wave 4 |
-| The Hostess | The last wave. She breaks out of the first catcher, so catch her twice |
+If a friend goes down, stand next to them and use E to get them up. Alone, you get two extra lives. The Hostess comes in the last wave and has to be caught twice.
 
 ## Escape the house
 
@@ -32,6 +41,23 @@ The front door has locked and the car in the garage is in pieces.
 4. If she gets you, you are locked in a basement closet with a guard outside. A friend has to kill it to let you out.
 
 ## Controls
+
+### Evacuation
+
+| Computer | Phone | What it does |
+| --- | --- | --- |
+| WASD, mouse, Shift | Left thumb, right thumb, Run | Move, look, run |
+| Left click, right click | Fire | Shoot, aim (computer only) |
+| R | Reload | Reload |
+| V or middle click | Shove | Push the infected back |
+| 1, 2 or wheel | Swap | Switch weapon |
+| 3 or G | Throw | Throw what you carry |
+| 4, 5 | Heal | Medkit, pills |
+| Q | Power | Your character's power |
+| E | Use | Pick up, open, help a friend |
+| F, M, H | | Flashlight, big map, key list |
+
+### Ghost hunt and escape
 
 | Computer | Phone | Ghost hunt | Escape |
 | --- | --- | --- | --- |
@@ -61,11 +87,12 @@ Open the party screen from the title, start a party and share the 4-letter code.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole game: house, car, ghosts, sound and party play |
+| `index.html` | The whole game: house, museum, city, sound and party play |
 | `crew.js` | The character portraits, made from the drawings in `../people/` |
 | `crew/` | The 19 characters as 3D models, wrapped in the same front and back drawings |
 | `tex.js` | Wall, floor, cloth and skin textures |
 | `ghost.js`, `guard.js` | The Hostess and the Warden |
+| `zed.js` | The infected and the bosses |
 | `source/` | The scripts that made the textures and models |
 
 ## Credits
