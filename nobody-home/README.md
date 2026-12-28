@@ -1,8 +1,26 @@
 # Nobody Home
 
-A first-person game for phones and computers, set on Halloween 2003. Play alone or with up to five people. Contains gore and jump scares.
+A first-person shooter for phones and computers, set in Brackwater on Halloween 2003. Play against bots or with up to five friends. Contains gore and jump scares.
 
-There are three ways to play, all on the title screen.
+There are four ways to play, all on the title screen.
+
+## Team matches
+
+Two teams, one on one up to three on three. The first team to the number of kills wins. Bots fill any empty spots.
+
+| Size | First to | Time limit |
+| --- | --- | --- |
+| 1 v 1 | 10 | 5 minutes |
+| 2 v 2 | 25 | 7 minutes |
+| 3 v 3 | 40 | 10 minutes |
+
+Maps: Container Yard, Downtown, Museum, Pier. Bots can be easy, normal or hard. Pick a main gun, a second weapon and something to throw. A new kit takes effect the next time you respawn. Character powers are off in matches.
+
+| Kills in a row | What you get |
+| --- | --- |
+| 3 | Radar: shows the enemy on the map |
+| 5 | Airstrike: lands where you aim |
+| 7 | Sentry gun |
 
 ## Evacuation
 
@@ -48,6 +66,21 @@ The front door has locked and the car in the garage is in pieces.
 
 ## Controls
 
+### Team matches
+
+| Computer | Phone | What it does |
+| --- | --- | --- |
+| WASD, mouse, Shift | Left thumb, right thumb, Run | Move, look, run |
+| Left click, right click | Fire, Aim | Shoot or swing, aim down the sights |
+| Space, C | Jump, Crouch | Jump, crouch |
+| R | Reload | Reload |
+| V or middle click | Melee | Hit somebody close |
+| 1, 2 or wheel | Swap | Switch weapon |
+| 3 or G | Bomb or Molotov | Throw |
+| Q | Streak | Use what your streak earned |
+| B | Pause, then Change kit | Change your kit |
+| Tab, M | Tap the score, tap the map | Scores, big map |
+
 ### Evacuation
 
 | Computer | Phone | What it does |
@@ -87,7 +120,7 @@ With GitHub Pages on, the game is at `nobody-home/` under the site's address. To
 
 ## Playing together
 
-Open the party screen from the title, start a party and share the 4-letter code. Up to five can play. The host picks the mode, and the host's device runs the game, so the host has to keep it open. Devices connect straight to each other through PeerJS (`../lib/peerjs.min.js`), the same library Cornhole Legends uses. When the page runs inside Claude it uses Claude's own party room instead.
+Open the party screen from the title, start a party and share the 4-letter code. Up to six can play. The host picks the mode, and the host's device runs the game, so the host has to keep it open. Devices connect straight to each other through PeerJS (`../lib/peerjs.min.js`), the same library Cornhole Legends uses. When the page runs inside Claude it uses Claude's own party room instead.
 
 ## Files
 
