@@ -13,13 +13,19 @@ The city is overrun. Fight from the museum to the pier and get on the last helic
 3. Start the generator in the yard and hold the second gate.
 4. Use the radio on the pier, hold out until the helicopter lands, and get in.
 
-Pick up guns, ammo, throwables, medkits and pills on the way. Each character has a power that charges up, plus a perk. If a friend goes down, stand next to them and use E. Alone, computer teammates come with you.
+Pick up guns, ammo, throwables, medkits and pills on the way. You carry one main gun and one sidearm or melee weapon. Each character has a power that charges up, plus a perk. If a friend goes down, stand next to them and use E. Alone, computer teammates come with you.
+
+| Weapons | |
+| --- | --- |
+| Main | Pump shotgun, combat shotgun, SMG, assault rifle, hunting rifle, Grinder LMG, Boom Tube |
+| Second slot | 9mm pistol, chrome 9mm, magnum, fire axe, spiked bat |
+| Thrown | Pipe bomb (draws them in, then explodes), molotov, boombox |
 
 | Infected | What it is |
 | --- | --- |
 | Walkers | Three kinds. They come in crowds |
-| Gasbag, Skitter, Riot, Howler | Special infected. The Riot is armoured in front |
-| The Butcher, The Colossus | Bosses |
+| Phantasm, Wraith, Riot, Banshee | Special infected. The Riot is armoured in front |
+| The Butcher, The Revenant | Bosses |
 
 ## Ghost hunt
 
@@ -47,7 +53,7 @@ The front door has locked and the car in the garage is in pieces.
 | Computer | Phone | What it does |
 | --- | --- | --- |
 | WASD, mouse, Shift | Left thumb, right thumb, Run | Move, look, run |
-| Left click, right click | Fire | Shoot, aim (computer only) |
+| Left click, right click | Fire, Aim | Shoot or swing, aim down the sights |
 | R | Reload | Reload |
 | V or middle click | Shove | Push the infected back |
 | 1, 2 or wheel | Swap | Switch weapon |
@@ -93,6 +99,8 @@ Open the party screen from the title, start a party and share the 4-letter code.
 | `tex.js` | Wall, floor, cloth and skin textures |
 | `ghost.js`, `guard.js` | The Hostess and the Warden |
 | `zed.js` | The infected and the bosses |
+| `arms.js` | The gloved hands |
+| `voice.js` | The voices of the infected |
 | `source/` | The scripts that made the textures and models |
 
 ## Credits
